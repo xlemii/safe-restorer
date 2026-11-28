@@ -41,8 +41,10 @@ internal static class DebugSnapshot
         vm.Backup.ProgramFilter = "";
         vm.Backup.ShowPrograms = false;
 
-        var row = vm.Backup.Folders[0];
+        var folderRow = vm.Backup.Folders[0];
+        var row = folderRow.Preview;
         row.ShowFiles = true;
+        await WaitUntil(() => !row.IsLoading && row.Nodes.Count > 0);
         await Save(window, outDir, "1d-file-preview");
 
         // Expand two subfolders, untick one file in "Projekty": the folder shows a partial tick.
@@ -69,7 +71,7 @@ internal static class DebugSnapshot
         readme.IsIncluded = true;
         photos.IsIncluded = false;
         await Save(window, outDir, "1f-folder-unticked");
-        var treeCheck = $"partial={partial?.ToString() ?? "null"} photos={photos.IsIncluded} excluded={row.ExcludedCount}";
+        var treeCheck = $"partial={partial?.ToString() ?? "null"} photos={photos.IsIncluded} excluded={folderRow.ExcludedCount}";
         projects.IsExpanded = false;
         await Save(window, outDir, "1g-collapsed");
         row.ShowFiles = false;

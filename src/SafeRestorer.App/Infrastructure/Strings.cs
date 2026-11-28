@@ -50,6 +50,7 @@ internal static class Strings
         ("B_FormatsOther", "other"),
         ("B_FolderSummary", "{0:N0} files · {1}"),
         ("B_FolderSummaryOne", "1 file · {1}"),
+        ("B_PreviewLoading", "Loading files…"),
         ("B_FolderTip", "Double-click to expand. Untick to leave the whole folder out of the backup."),
         ("B_OpenFileTip", "Double-click to open. Untick to leave the file out of the backup."),
         ("B_ExcludedFmt", "(unticked: {0:N0})"),
