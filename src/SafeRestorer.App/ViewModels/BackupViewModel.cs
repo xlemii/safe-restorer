@@ -297,6 +297,71 @@ public sealed class FileRowVm(ScannedFile file, bool included, Action<FileRowVm>
     public string Format => FormatOf(File.RelativePath);
     public string SizeText => PathUtil.FormatBytes(File.Length);
 
+    // ---- Image previews (loaded in the background the first time the row or tooltip is shown) ----
+    public const int ThumbnailSide = 56;   // shown at 28 px, sharp on 200 % screens
+    public const int LargePreviewSide = 480;
+    private ImagePreview? _thumbnail;
+    private ImagePreview? _large;
+    private bool _thumbnailRequested;
+    private bool _largeRequested;
+
+    public bool IsImage => ImageThumbnails.IsImage(File.FullPath, File.Length);
+
+    /// <summary>Small preview for the tree row; null until loaded (or when the file is not a readable image).</summary>
+    public System.Windows.Media.ImageSource? Thumbnail
+    {
+        get
+        {
+            if (!_thumbnailRequested && IsImage)
+            {
+                _thumbnailRequested = true;
+                _ = LoadThumbnailAsync();
+            }
+            return _thumbnail?.Image;
+        }
+    }
+
+    public bool HasThumbnail => _thumbnail is not null;
+
+    /// <summary>Bigger preview for the tooltip; loaded only when the tooltip opens.</summary>
+    public System.Windows.Media.ImageSource? LargePreview
+    {
+        get
+        {
+            if (!_largeRequested && IsImage)
+            {
+                _largeRequested = true;
+                _ = LoadLargeAsync();
+            }
+            return _large?.Image;
+        }
+    }
+
+    /// <summary>"1920 × 1080 · 2.9 MB" (size only until the image is read).</summary>
+    public string PreviewInfo
+    {
+        get
+        {
+            var dims = _large ?? _thumbnail;
+            return dims is null ? SizeText : $"{dims.PixelWidth:N0} × {dims.PixelHeight:N0} · {SizeText}";
+        }
+    }
+
+    private async Task LoadThumbnailAsync()
+    {
+        _thumbnail = await ImageThumbnails.LoadAsync(File.FullPath, ThumbnailSide);
+        Raise(nameof(Thumbnail));
+        Raise(nameof(HasThumbnail));
+        Raise(nameof(PreviewInfo));
+    }
+
+    private async Task LoadLargeAsync()
+    {
+        _large = await ImageThumbnails.LoadAsync(File.FullPath, LargePreviewSide);
+        Raise(nameof(LargePreview));
+        Raise(nameof(PreviewInfo));
+    }
+
     /// <summary>Upper-case extension without the dot ("JPG"), or "(none)".</summary>
     public static string FormatOf(string path)
     {

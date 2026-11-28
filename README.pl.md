@@ -36,7 +36,8 @@ programy portable. Po instalacji trzeba pamiętać, gdzie co było. Safe Restore
   folder z datą, a przy wczytywaniu wybierasz, której użyć.
 - **Podgląd przed kopiowaniem.** Rozwiń folder, żeby zobaczyć nazwy, formaty i rozmiary plików (z podsumowaniem
   w stylu `JPG 120 · PNG 30`), oraz przejrzyj listę programów z wyszukiwarką. Podgląd jest drzewem folderów: dwuklik otwiera plik,
-  a odznaczenie pliku albo całego podfolderu pomija go w kopii.
+  a odznaczenie pliku albo całego podfolderu pomija go w kopii. Obrazki mają miniaturkę, a po najechaniu
+  większy podgląd z wymiarami.
 - **Jak w ostatniej kopii.** Jedno kliknięcie zaznacza foldery z poprzedniej kopii. Zaraz po formacie odczytuje
   je z kopii na pendrive i przelicza na nowe ścieżki.
 - **Zwykłe pliki.** Kopie to zwykłe foldery na pendrive, czytelne bez programu. Obok leży `manifest.json`

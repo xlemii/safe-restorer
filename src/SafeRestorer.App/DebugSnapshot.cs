@@ -50,6 +50,16 @@ internal static class DebugSnapshot
         projects.IsExpanded = true;
         var photos = row.Nodes.OfType<FolderNodeVm>().First(n => n.Name == "Zdjecia");
         photos.IsExpanded = true;
+        // Image thumbnails: a real PNG gets one, a broken JPG keeps its badge.
+        var images = row.Nodes.OfType<FileRowVm>().Where(f => f.IsImage).ToList();
+        foreach (var image in images) _ = image.Thumbnail;
+        var png = images.FirstOrDefault(f => f.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase));
+        _ = png?.LargePreview;
+        await WaitUntil(() => png is null || (png.HasThumbnail && png.LargePreview is not null));
+        await Task.Delay(500);
+        var thumbCheck = $"png={png?.HasThumbnail} info={png?.PreviewInfo} brokenJpgThumb={images.Where(i => i.Name.EndsWith(".jpg")).Any(i => i.HasThumbnail)}";
+        await Save(window, outDir, "1d2-thumbnails");
+
         var readme = row.Nodes.OfType<FileRowVm>().First(f => f.Name == "readme.txt");
         readme.IsIncluded = false;
         await Save(window, outDir, "1e-partial-folder");
@@ -89,7 +99,7 @@ internal static class DebugSnapshot
         await Save(window, outDir, "6-restore-done");
 
         File.WriteAllText(Path.Combine(outDir, "result.txt"),
-            $"tree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
+            $"thumbs: {thumbCheck}\ntree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
         Application.Current.Shutdown();
     }
 
