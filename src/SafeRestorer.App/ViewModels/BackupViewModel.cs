@@ -37,33 +37,47 @@ public sealed class FolderRowVm : ObservableObject
         set
         {
             Set(ref _scan, value);
-            _files = null;
+            _tree = null;
+            _fileRows.Clear();
+            Nodes.Clear();
             Excluded.Clear();
             Raise(nameof(SizeText));
             Raise(nameof(CanShowFiles));
             RaiseFiles();
+            if (ShowFiles) FillNodes();
         }
     }
 
     public bool IsScanning { get => _isScanning; set { Set(ref _isScanning, value); Raise(nameof(SizeText)); Raise(nameof(CanShowFiles)); } }
     public bool ScanFailed { get => _scanFailed; set { Set(ref _scanFailed, value); Raise(nameof(SizeText)); } }
 
-    // ---- File preview (names and formats of the files inside the folder) ----
-    public const int MaxPreviewFiles = 2000;
+    // ---- File preview: a folder tree with names, formats and tick boxes ----
+    public const int MaxFilesPerFolder = 1000;
     private bool _showFiles;
-    private IReadOnlyList<FileRowVm>? _files;
+    private FolderNodeVm? _tree;
+    private readonly Dictionary<ScannedFile, FileRowVm> _fileRows = [];
 
     public bool CanShowFiles => Scan is not null && !IsScanning;
-    public bool ShowFiles { get => _showFiles; set { if (Set(ref _showFiles, value)) RaiseFiles(); } }
 
-    /// <summary>Sorted by path; built lazily the first time the preview is opened.</summary>
-    public IReadOnlyList<FileRowVm> Files => !ShowFiles || Scan is null
-        ? []
-        : _files ??= Scan.Files
-            .OrderBy(f => f.RelativePath, StringComparer.CurrentCultureIgnoreCase)
-            .Take(MaxPreviewFiles)
-            .Select(f => new FileRowVm(f, !Excluded.Contains(f.FullPath), OnFileToggled))
-            .ToList();
+    public bool ShowFiles
+    {
+        get => _showFiles;
+        set
+        {
+            if (!Set(ref _showFiles, value)) return;
+            if (value && Nodes.Count == 0) FillNodes();
+            RaiseFiles();
+        }
+    }
+
+    /// <summary>
+    /// Visible rows of the tree, in order: subfolders (<see cref="FolderNodeVm"/>), files (<see cref="FileRowVm"/>)
+    /// and "more files" notes (<see cref="MoreRowVm"/>). Expanding or collapsing a folder inserts or removes rows.
+    /// </summary>
+    public ObservableCollection<object> Nodes { get; } = [];
+
+    /// <summary>The whole folder tree (root is not shown itself).</summary>
+    public FolderNodeVm? Tree => Scan is null ? null : _tree ??= new FolderNodeVm(FileTreeNode.Build(Scan.Files), this);
 
     /// <summary>Full paths of files the user unticked; they are left out of the backup.</summary>
     public HashSet<string> Excluded { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -73,11 +87,77 @@ public sealed class FolderRowVm : ObservableObject
     public IEnumerable<ScannedFile> IncludedFiles => Scan?.Files.Where(f => !Excluded.Contains(f.FullPath)) ?? [];
     public long IncludedBytes => IncludedFiles.Sum(f => f.Length);
 
+    private void FillNodes()
+    {
+        Nodes.Clear();
+        if (Tree is null) return;
+        foreach (var row in RowsUnder(Tree)) Nodes.Add(row);
+    }
+
+    /// <summary>Rows shown below a folder: its subfolders (and their rows, when expanded), then its files.</summary>
+    private List<object> RowsUnder(FolderNodeVm folder)
+    {
+        var rows = new List<object>();
+        foreach (var child in folder.Children)
+        {
+            rows.Add(child);
+            if (child.IsExpanded) rows.AddRange(RowsUnder(child));
+        }
+
+        var files = folder.Node.Files;
+        var depth = folder.Depth + 1;
+        foreach (var file in files.Take(MaxFilesPerFolder))
+        {
+            if (!_fileRows.TryGetValue(file, out var row))
+                _fileRows[file] = row = new FileRowVm(file, !Excluded.Contains(file.FullPath), OnFileToggled, depth);
+            rows.Add(row);
+        }
+        if (files.Count > MaxFilesPerFolder)
+            rows.Add(new MoreRowVm(Loc.Instance.Format("B_FilesMore", MaxFilesPerFolder, files.Count), depth));
+        return rows;
+    }
+
+    internal void OnFolderExpandedChanged(FolderNodeVm folder)
+    {
+        var index = Nodes.IndexOf(folder);
+        if (index < 0) return;
+
+        if (folder.IsExpanded)
+        {
+            var rows = RowsUnder(folder);
+            for (var i = 0; i < rows.Count; i++) Nodes.Insert(index + 1 + i, rows[i]);
+        }
+        else
+        {
+            // Remove every following row that is deeper than the folder (its descendants).
+            while (index + 1 < Nodes.Count && DepthOf(Nodes[index + 1]) > folder.Depth)
+                Nodes.RemoveAt(index + 1);
+        }
+    }
+
+    private static int DepthOf(object row) => row switch
+    {
+        FolderNodeVm f => f.Depth,
+        FileRowVm f => f.Depth,
+        MoreRowVm m => m.Depth,
+        _ => 0,
+    };
+
+    internal void SetFolderIncluded(FolderNodeVm folder, bool include)
+    {
+        foreach (var file in folder.Node.AllFiles)
+        {
+            if (include) Excluded.Remove(file.FullPath);
+            else Excluded.Add(file.FullPath);
+            if (_fileRows.TryGetValue(file, out var row)) row.SetIncludedSilently(include);
+        }
+        OnExclusionChanged();
+    }
+
     public void IncludeAll()
     {
         Excluded.Clear();
-        if (_files is not null)
-            foreach (var f in _files) f.SetIncludedSilently(true);
+        foreach (var row in _fileRows.Values) row.SetIncludedSilently(true);
         OnExclusionChanged();
     }
 
@@ -90,6 +170,7 @@ public sealed class FolderRowVm : ObservableObject
 
     private void OnExclusionChanged()
     {
+        _tree?.Recalculate(Excluded);
         Raise(nameof(ExcludedCount));
         Raise(nameof(HasExcluded));
         Raise(nameof(SizeText));
@@ -114,16 +195,10 @@ public sealed class FolderRowVm : ObservableObject
         }
     }
 
-    public string MoreFilesText => Scan is { } scan && scan.Files.Count > MaxPreviewFiles
-        ? Loc.Instance.Format("B_FilesMore", MaxPreviewFiles, scan.Files.Count)
-        : "";
-
     private void RaiseFiles()
     {
-        Raise(nameof(Files));
         Raise(nameof(HasNoFiles));
         Raise(nameof(FormatSummary));
-        Raise(nameof(MoreFilesText));
     }
 
     public string SizeText =>
@@ -137,12 +212,71 @@ public sealed class FolderRowVm : ObservableObject
         : Loc.Instance["B_SamePath"];
 }
 
-/// <summary>One file in the folder preview: name (with subfolder), format and size.</summary>
-public sealed class FileRowVm(ScannedFile file, bool included, Action<FileRowVm> toggled) : ObservableObject
+/// <summary>A subfolder row in the preview tree; can be expanded and ticked/unticked as a whole.</summary>
+public sealed class FolderNodeVm : ObservableObject
+{
+    private readonly FolderRowVm _owner;
+    private bool _isExpanded;
+    private int _excludedCount;
+
+    public FolderNodeVm(FileTreeNode node, FolderRowVm owner)
+    {
+        Node = node;
+        _owner = owner;
+        Children = node.Folders.Select(f => new FolderNodeVm(f, owner)).ToList();
+    }
+
+    public FileTreeNode Node { get; }
+    public IReadOnlyList<FolderNodeVm> Children { get; }
+    public string Name => Node.Name;
+    public string FullPath => System.IO.Path.Combine(_owner.Path, Node.RelativePath);
+    public int Depth => Node.Depth;
+    public System.Windows.Thickness Indent => new(Math.Max(Depth, 0) * 22, 0, 0, 0);
+
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set { if (Set(ref _isExpanded, value)) _owner.OnFolderExpandedChanged(this); }
+    }
+
+    /// <summary>true = every file goes into the backup, false = none, null = some.</summary>
+    public bool? IsIncluded
+    {
+        get => _excludedCount == 0 ? true : _excludedCount >= Node.AllFiles.Count ? false : null;
+        set => _owner.SetFolderIncluded(this, value != false);
+    }
+
+    public string SummaryText =>
+        Loc.Instance.Format(Node.AllFiles.Count == 1 ? "B_FolderSummaryOne" : "B_FolderSummary",
+            Node.AllFiles.Count, PathUtil.FormatBytes(Node.TotalBytes)) +
+        (_excludedCount > 0 ? " " + Loc.Instance.Format("B_ExcludedFmt", _excludedCount) : "");
+
+    /// <summary>Recounts unticked files in this folder and all subfolders and refreshes the tick boxes.</summary>
+    internal void Recalculate(HashSet<string> excluded)
+    {
+        foreach (var child in Children) child.Recalculate(excluded);
+        var count = excluded.Count == 0 ? 0 : Node.AllFiles.Count(f => excluded.Contains(f.FullPath));
+        if (count == _excludedCount) return;
+        _excludedCount = count;
+        Raise(nameof(IsIncluded));
+        Raise(nameof(SummaryText));
+    }
+}
+
+/// <summary>"Showing the first 1000 of 5000 files" note inside a big folder.</summary>
+public sealed record MoreRowVm(string Text, int Depth)
+{
+    public System.Windows.Thickness Indent => new(Math.Max(Depth, 0) * 22, 0, 0, 0);
+}
+
+/// <summary>One file in the folder preview: name, format and size.</summary>
+public sealed class FileRowVm(ScannedFile file, bool included, Action<FileRowVm> toggled, int depth = 0) : ObservableObject
 {
     private bool _isIncluded = included;
 
     public ScannedFile File { get; } = file;
+    public int Depth { get; } = depth;
+    public System.Windows.Thickness Indent => new(Math.Max(Depth, 0) * 22, 0, 0, 0);
 
     /// <summary>Ticked = goes into the backup.</summary>
     public bool IsIncluded
@@ -158,11 +292,12 @@ public sealed class FileRowVm(ScannedFile file, bool included, Action<FileRowVm>
     }
 
     public string FullPath => File.FullPath;
-    public string Name => File.RelativePath;
+    public string Name => System.IO.Path.GetFileName(File.RelativePath);
+    public string RelativePath => File.RelativePath;
     public string Format => FormatOf(File.RelativePath);
     public string SizeText => PathUtil.FormatBytes(File.Length);
 
-    /// <summary>Upper-case extension without the dot ("JPG"), or a localized "no extension".</summary>
+    /// <summary>Upper-case extension without the dot ("JPG"), or "(none)".</summary>
     public static string FormatOf(string path)
     {
         var ext = System.IO.Path.GetExtension(path);
@@ -240,6 +375,7 @@ public sealed class BackupViewModel : ObservableObject
         UseLastCommand = new AsyncCommand(UseLastSelectionAsync);
         OpenFileCommand = new RelayCommand(p => { if (p is FileRowVm f) Dialogs.OpenFile(f.FullPath); });
         IncludeAllCommand = new RelayCommand(p => { if (p is FolderRowVm row) row.IncludeAll(); });
+        ToggleFolderCommand = new RelayCommand(p => { if (p is FolderNodeVm f) f.IsExpanded = !f.IsExpanded; });
         Folders.CollectionChanged += (_, _) => Revalidate();
         AddFolderCommand = new RelayCommand(AddFolders);
         QuickAddCommand = new RelayCommand(p => { if (p is QuickFolderVm q && _knownFolders.GetPath(q.Id) is { } path) AddFolder(path); });
@@ -273,6 +409,7 @@ public sealed class BackupViewModel : ObservableObject
     public ICommand UseLastCommand { get; }
     public ICommand OpenFileCommand { get; }
     public ICommand IncludeAllCommand { get; }
+    public ICommand ToggleFolderCommand { get; }
     public ICommand QuickAddCommand { get; }
     public ICommand RemoveFolderCommand { get; }
     public ICommand RefreshDrivesCommand { get; }

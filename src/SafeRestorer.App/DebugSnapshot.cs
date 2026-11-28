@@ -41,13 +41,28 @@ internal static class DebugSnapshot
         vm.Backup.ProgramFilter = "";
         vm.Backup.ShowPrograms = false;
 
-        vm.Backup.Folders[0].ShowFiles = true;
+        var row = vm.Backup.Folders[0];
+        row.ShowFiles = true;
         await Save(window, outDir, "1d-file-preview");
-        // Untick the biggest file: it must be left out of the backup.
-        var biggest = vm.Backup.Folders[0].Files.OrderByDescending(f => f.File.Length).First();
-        biggest.IsIncluded = false;
-        await Save(window, outDir, "1e-file-unticked");
-        vm.Backup.Folders[0].ShowFiles = false;
+
+        // Expand two subfolders, untick one file in "Projekty": the folder shows a partial tick.
+        var projects = row.Nodes.OfType<FolderNodeVm>().First(n => n.Name == "Projekty");
+        projects.IsExpanded = true;
+        var photos = row.Nodes.OfType<FolderNodeVm>().First(n => n.Name == "Zdjecia");
+        photos.IsExpanded = true;
+        var readme = row.Nodes.OfType<FileRowVm>().First(f => f.Name == "readme.txt");
+        readme.IsIncluded = false;
+        await Save(window, outDir, "1e-partial-folder");
+        var partial = projects.IsIncluded;
+
+        // Put the file back and untick the whole "Zdjecia" folder: both photos must be left out.
+        readme.IsIncluded = true;
+        photos.IsIncluded = false;
+        await Save(window, outDir, "1f-folder-unticked");
+        var treeCheck = $"partial={partial?.ToString() ?? "null"} photos={photos.IsIncluded} excluded={row.ExcludedCount}";
+        projects.IsExpanded = false;
+        await Save(window, outDir, "1g-collapsed");
+        row.ShowFiles = false;
 
         vm.IsThemeLight = true;
         await Save(window, outDir, "2-backup-light");
@@ -58,7 +73,7 @@ internal static class DebugSnapshot
         await Save(window, outDir, "4-backup-done");
 
         vm.Backup.NewBackupCommand.Execute(null);
-        foreach (var row in vm.Backup.Folders.ToList()) vm.Backup.RemoveFolderCommand.Execute(row);
+        foreach (var folder in vm.Backup.Folders.ToList()) vm.Backup.RemoveFolderCommand.Execute(folder);
         vm.Backup.UseLastCommand.Execute(null);
         await WaitUntil(() => vm.Backup.Folders.Count > 0 && !vm.Backup.IsScanning);
         await Save(window, outDir, "4b-use-last");
@@ -74,7 +89,7 @@ internal static class DebugSnapshot
         await Save(window, outDir, "6-restore-done");
 
         File.WriteAllText(Path.Combine(outDir, "result.txt"),
-            $"useLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
+            $"tree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
         Application.Current.Shutdown();
     }
 
