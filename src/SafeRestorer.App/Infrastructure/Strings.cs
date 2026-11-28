@@ -54,6 +54,8 @@ internal static class Strings
         ("B_ShowFiles", "Pliki", "Files"),
         ("B_ShowFilesTip", "Pokaż nazwy i formaty plików w tym folderze", "Show the names and formats of the files in this folder"),
         ("B_FormatsOther", "inne", "other"),
+        ("B_OpenFileTip", "Kliknij dwukrotnie, aby otworzyć", "Double-click to open"),
+        ("B_ConfirmRun", "„{0}” to program albo skrypt. Na pewno go uruchomić?", "“{0}” is a program or script. Run it?"),
         ("B_NoExt", "(brak)", "(none)"),
         ("B_FilesMore", "Pokazuję pierwsze pliki: {0:N0} z {1:N0}. Do kopii trafią wszystkie.",
             "Showing the first {0:N0} of {1:N0} files. All of them will be backed up."),

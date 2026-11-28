@@ -106,11 +106,13 @@ public sealed class FolderRowVm : ObservableObject
 }
 
 /// <summary>One file in the folder preview: name (with subfolder), format and size.</summary>
-public sealed class FileRowVm(ScannedFile file)
+public sealed class FileRowVm(ScannedFile file) : ObservableObject
 {
-    public string Name { get; } = file.RelativePath;
-    public string Format => FormatOf(file.RelativePath);
-    public string SizeText { get; } = PathUtil.FormatBytes(file.Length);
+    public ScannedFile File { get; } = file;
+    public string FullPath => File.FullPath;
+    public string Name => File.RelativePath;
+    public string Format => FormatOf(File.RelativePath);
+    public string SizeText => PathUtil.FormatBytes(File.Length);
 
     /// <summary>Upper-case extension without the dot ("JPG"), or a localized "no extension".</summary>
     public static string FormatOf(string path)
@@ -188,6 +190,7 @@ public sealed class BackupViewModel : ObservableObject
     {
         _settings = settings;
         UseLastCommand = new AsyncCommand(UseLastSelectionAsync);
+        OpenFileCommand = new RelayCommand(p => { if (p is FileRowVm f) Dialogs.OpenFile(f.FullPath); });
         Folders.CollectionChanged += (_, _) => Revalidate();
         AddFolderCommand = new RelayCommand(AddFolders);
         QuickAddCommand = new RelayCommand(p => { if (p is QuickFolderVm q && _knownFolders.GetPath(q.Id) is { } path) AddFolder(path); });
@@ -221,6 +224,7 @@ public sealed class BackupViewModel : ObservableObject
 
     public ICommand AddFolderCommand { get; }
     public ICommand UseLastCommand { get; }
+    public ICommand OpenFileCommand { get; }
     public ICommand QuickAddCommand { get; }
     public ICommand RemoveFolderCommand { get; }
     public ICommand RefreshDrivesCommand { get; }

@@ -134,6 +134,45 @@ public static class Dialogs
         }
     }
 
+    private static readonly string[] RunnableExtensions =
+    [
+        ".exe", ".msi", ".bat", ".cmd", ".com", ".ps1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh",
+        ".scr", ".pif", ".lnk", ".reg", ".hta", ".cpl", ".msc", ".jar",
+    ];
+
+    /// <summary>
+    /// Opens a file with its default program, like a double-click in Explorer. Programs and scripts need a
+    /// confirmation first. Files without an associated program are shown in Explorer instead.
+    /// </summary>
+    public static void OpenFile(string path)
+    {
+        if (!File.Exists(path)) return;
+        var ext = Path.GetExtension(path);
+        if (RunnableExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase) &&
+            !Confirm(Loc.Instance.Format("B_ConfirmRun", Path.GetFileName(path))))
+            return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(path)
+            {
+                UseShellExecute = true,
+                WorkingDirectory = Path.GetDirectoryName(path)!,
+            });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            // No program is associated with this file type: show it in Explorer.
+            try
+            {
+                Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+            }
+            catch (Exception inner) when (inner is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+            }
+        }
+    }
+
     public static void OpenUrl(string url)
     {
         try
