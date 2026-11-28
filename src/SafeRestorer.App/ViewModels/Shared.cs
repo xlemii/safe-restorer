@@ -28,6 +28,7 @@ public sealed class ProgressVm : ObservableObject
 
     public string Current => _last is null ? "" :
         _last.CurrentItem == "winget" ? Loc.Instance["P_Winget"] :
+        _last.CurrentItem == "programs" ? Loc.Instance["P_Programs"] :
         string.IsNullOrEmpty(_last.CurrentFile) ? _last.CurrentItem : $"{_last.CurrentItem} › {_last.CurrentFile}";
 
     public void Update(CopyProgress progress)
@@ -59,6 +60,16 @@ public static class Reasons
 
     public static ObservableCollection<ResultLine> ToLines(IEnumerable<SkippedEntry> entries, int max = 500) =>
         new(entries.Take(max).Select(e => new ResultLine(e.Path, Localize(e.Reason))));
+}
+
+public static class ProgramListText
+{
+    public static ProgramListLabels Labels()
+    {
+        var l = Loc.Instance;
+        return new ProgramListLabels(l["PL_File"], l["PL_Title"], l["PL_Intro"], l["PL_Manual"], l["PL_Winget"],
+            l["PL_All"], l["PL_Name"], l["PL_Version"], l["PL_Publisher"], l["PL_Website"]);
+    }
 }
 
 public static class KnownFolderNames

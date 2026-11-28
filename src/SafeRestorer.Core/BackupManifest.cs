@@ -28,6 +28,10 @@ public sealed class BackupManifest
     public string? InstalledAppsFile { get; set; }
     public int InstalledAppsCount { get; set; }
 
+    /// <summary>File name (inside the backup folder) of the text list of all installed programs, if made.</summary>
+    public string? ProgramListFile { get; set; }
+    public int ProgramListCount { get; set; }
+
     [JsonIgnore] public long TotalBytes => Items.Sum(i => i.TotalBytes);
     [JsonIgnore] public int TotalFiles => Items.Sum(i => i.FileCount);
 }

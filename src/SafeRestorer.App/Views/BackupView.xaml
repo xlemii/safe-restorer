@@ -112,6 +112,12 @@
                     <!-- Installed programs -->
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
+                            <CheckBox IsChecked="{Binding ExportProgramList}" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="{l:T B_ProgramList}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{l:T B_ProgramListHelp}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </CheckBox>
                             <CheckBox IsChecked="{Binding ExportApps}" IsEnabled="{Binding WingetAvailable}">
                                 <StackPanel>
                                     <TextBlock Text="{l:T B_Winget}" FontWeight="SemiBold" />

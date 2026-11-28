@@ -11,6 +11,10 @@ public sealed class BackupOptions
 
     public string Name { get; init; } = "";
     public bool ExportInstalledApps { get; init; }
+
+    /// <summary>Also write a Notepad-readable list of every installed program (read-only, nothing is removed).</summary>
+    public bool ExportProgramList { get; init; }
+    public ProgramListLabels ProgramListLabels { get; init; } = ProgramListLabels.English;
 }
 
 public sealed record PlannedFolder(string Path, ScanResult Scan, KnownFolderId? KnownFolder, string RelativePath);
@@ -43,6 +47,10 @@ public sealed class BackupResult
     public required BackupManifest Manifest { get; init; }
     public bool Cancelled { get; init; }
     public WingetExportResult? Winget { get; init; }
+
+    /// <summary>Number of programs written to the list, or null when the list was not requested.</summary>
+    public int? ProgramListCount { get; init; }
+    public string? ProgramListError { get; init; }
     public int SkippedCount => Manifest.Items.Sum(i => i.Skipped.Count);
 }
 
@@ -58,7 +66,10 @@ public enum ValidationProblemKind
 
 public sealed record ValidationProblem(ValidationProblemKind Kind, string Path, string? OtherPath = null);
 
-public sealed class BackupEngine(IKnownFolderProvider knownFolders, IWingetService? winget = null)
+public sealed class BackupEngine(
+    IKnownFolderProvider knownFolders,
+    IWingetService? winget = null,
+    IInstalledProgramsSource? programs = null)
 {
     public const long Fat32MaxFileSize = uint.MaxValue; // 4 GB - 1 B
     public const long SpaceMargin = 16L * 1024 * 1024;
@@ -176,6 +187,8 @@ public sealed class BackupEngine(IKnownFolderProvider knownFolders, IWingetServi
 
         var tracker = new ProgressTracker(progress, plan.BytesToWrite, plan.TotalFiles);
         WingetExportResult? wingetResult = null;
+        int? programListCount = null;
+        string? programListError = null;
         var cancelled = false;
 
         try
@@ -190,6 +203,29 @@ public sealed class BackupEngine(IKnownFolderProvider knownFolders, IWingetServi
                     manifest.InstalledAppsFile = WingetFileName;
                     manifest.InstalledAppsCount = wingetResult.PackageCount;
                     ManifestSerializer.Save(manifest, backupDir);
+                }
+            }
+
+            if (plan.Options.ExportProgramList && programs is not null)
+            {
+                tracker.SetItem("programs");
+                tracker.StartFile(plan.Options.ProgramListLabels.FileName);
+                try
+                {
+                    var list = await Task.Run(programs.Read, ct);
+                    var wingetIds = manifest.InstalledAppsFile is { } appsFile
+                        ? WingetService.ReadPackages(Path.Combine(backupDir, appsFile)).Select(p => p.Id).ToList()
+                        : [];
+                    ProgramListWriter.Write(Path.Combine(backupDir, plan.Options.ProgramListLabels.FileName), list,
+                        wingetIds, plan.Options.ProgramListLabels, manifest.ComputerName, manifest.CreatedAt);
+                    manifest.ProgramListFile = plan.Options.ProgramListLabels.FileName;
+                    manifest.ProgramListCount = list.Count;
+                    programListCount = list.Count;
+                    ManifestSerializer.Save(manifest, backupDir);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    programListError = ex.Message;
                 }
             }
 
@@ -209,7 +245,9 @@ public sealed class BackupEngine(IKnownFolderProvider knownFolders, IWingetServi
 
         tracker.Finish();
         ManifestSerializer.Save(manifest, backupDir);
-        return new BackupResult { BackupDirectory = backupDir, Manifest = manifest, Cancelled = cancelled, Winget = wingetResult };
+        return new BackupResult { BackupDirectory = backupDir, Manifest = manifest, Cancelled = cancelled, Winget = wingetResult,
+            ProgramListCount = programListCount, ProgramListError = programListError,
+        };
     }
 
     private static async Task CopyFolderAsync(PlannedFolder folder, BackupItem item, string backupDir, bool fat32,

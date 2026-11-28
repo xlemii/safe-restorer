@@ -37,6 +37,9 @@ that for you.
   dated folder on the drive, and you choose which one to restore.
 - **Plain files.** Backups are ordinary folders on the USB drive, readable without the app. A
   `manifest.json` next to them stores where each folder came from.
+- **List of all installed programs for Notepad.** Saves `installed-programs.txt` with every program from
+  Windows "Installed apps" (name, version, publisher, website), split into "download manually" and "can be
+  reinstalled with winget". It only reads the list; nothing is uninstalled or removed.
 - **Installed programs list.** Optionally saves `winget export` of your installed programs and lets you
   reinstall the ones you pick after the clean install (you see and accept every license yourself).
 - **Safe by default.** Nothing is overwritten silently. Identical files are skipped, different ones are
@@ -56,7 +59,8 @@ D:\Games\Portable              ──┼─USB──┼──▶ D:\Games\Portab
                                  │
                                  └─ E:\SafeRestorer\backups\2026-11-28_2330_My PC\
                                         manifest.json        ← where every folder came from
-                                        winget-apps.json     ← installed programs (optional)
+                                        winget-apps.json     ← programs for winget (optional)
+                                        installed-programs.txt ← all programs, for Notepad
                                         data\001_Projects\…  ← plain copies of your files
                                         data\002_Portable\…
 ```

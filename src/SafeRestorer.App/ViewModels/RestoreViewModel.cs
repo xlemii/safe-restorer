@@ -113,6 +113,7 @@ public sealed class RestoreViewModel : ObservableObject
         SelectAllProgramsCommand = new RelayCommand(() => { foreach (var p in Programs) p.IsSelected = true; });
         SelectNoProgramsCommand = new RelayCommand(() => { foreach (var p in Programs) p.IsSelected = false; });
         InstallProgramsCommand = new RelayCommand(InstallPrograms, () => Programs.Any(p => p.IsSelected));
+        OpenProgramListCommand = new RelayCommand(OpenProgramList, () => ProgramListPath is not null);
         Loc.Instance.LanguageChanged += RefreshTexts;
     }
 
@@ -131,11 +132,21 @@ public sealed class RestoreViewModel : ObservableObject
     public ICommand SelectAllProgramsCommand { get; }
     public ICommand SelectNoProgramsCommand { get; }
     public ICommand InstallProgramsCommand { get; }
+    public ICommand OpenProgramListCommand { get; }
 
     public bool IsSearching { get => _isSearching; private set { Set(ref _isSearching, value); Raise(nameof(ShowNoBackups)); } }
     public bool ShowNoBackups => _searched && !IsSearching && Backups.Count == 0;
     public bool HasBackup => SelectedBackup is not null;
     public bool HasPrograms => Programs.Count > 0;
+
+    /// <summary>Full path of the Notepad program list in the selected backup, if it has one.</summary>
+    public string? ProgramListPath => SelectedBackup?.Entry.Manifest.ProgramListFile is { } file
+        && File.Exists(Path.Combine(SelectedBackup.Entry.Directory, file))
+            ? Path.Combine(SelectedBackup.Entry.Directory, file)
+            : null;
+
+    public bool HasProgramList => ProgramListPath is not null;
+    public string ProgramListHelp => Loc.Instance.Format("RS_ProgramListHelp", SelectedBackup?.Entry.Manifest.ProgramListCount ?? 0);
     public string ProgramsHeader => Loc.Instance.Format("RS_Programs", Programs.Count);
 
     public BackupRowVm? SelectedBackup
@@ -272,6 +283,8 @@ public sealed class RestoreViewModel : ObservableObject
 
         Raise(nameof(HasPrograms));
         Raise(nameof(ProgramsHeader));
+        Raise(nameof(HasProgramList));
+        Raise(nameof(ProgramListHelp));
         OnRowsChanged();
     }
 
@@ -288,6 +301,23 @@ public sealed class RestoreViewModel : ObservableObject
         Raise(nameof(IsKeepBoth));
         Raise(nameof(IsOverwrite));
         Raise(nameof(IsSkipExisting));
+    }
+
+    private void OpenProgramList()
+    {
+        if (ProgramListPath is not { } path) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("notepad.exe")
+            {
+                ArgumentList = { path },
+                UseShellExecute = true,
+            });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            Dialogs.OpenInExplorer(Path.GetDirectoryName(path)!);
+        }
     }
 
     private void InstallPrograms()

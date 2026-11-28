@@ -54,6 +54,9 @@ internal static class Strings
             "Reinstall them with one click after the clean install. Covers programs available in the winget repository."),
         ("B_WingetMissing", "winget nie jest dostępny na tym komputerze, więc listy programów nie da się zapisać.",
             "winget is not available on this computer, so the program list can't be saved."),
+        ("B_ProgramList", "Zapisz listę wszystkich zainstalowanych programów (plik dla Notatnika)", "Save a list of all installed programs (Notepad file)"),
+        ("B_ProgramListHelp", "Po formacie od razu wiesz, co trzeba pobrać. Lista jest tylko odczytywana: niczego nie odinstalowuje ani nie usuwa.",
+            "After reinstalling you know exactly what to download. The list is only read: nothing is uninstalled or removed."),
         ("B_Step2", "Gdzie zapisać", "Where to save"),
         ("B_Refresh", "Odśwież", "Refresh"),
         ("B_OtherFolder", "Inny folder…", "Other folder…"),
@@ -93,6 +96,7 @@ internal static class Strings
         ("P_Cancel", "Anuluj", "Cancel"),
         ("P_ConfirmCancel", "Przerwać teraz? Pliki skopiowane do tej pory zostaną.", "Stop now? Files copied so far are kept."),
         ("P_Winget", "zapisuję listę programów…", "saving the program list…"),
+        ("P_Programs", "spisuję zainstalowane programy…", "listing installed programs…"),
 
         // Backup result
         ("R_BackupDone", "Kopia gotowa", "Backup complete"),
@@ -104,6 +108,8 @@ internal static class Strings
             "You can reinstall now. Afterwards run SafeRestorer.exe from the drive and choose “Restore”."),
         ("R_WingetSaved", "Zapisana lista programów, pozycji: {0}.", "Program list saved, entries: {0}."),
         ("R_WingetFailed", "Nie udało się zapisać listy programów ({0}).", "Could not save the program list ({0})."),
+        ("R_ProgramListSaved", "Zapisana lista programów do Notatnika, pozycji: {0}.", "Program list for Notepad: {0} entries."),
+        ("R_ProgramListFailed", "Nie udało się zapisać listy programów do Notatnika ({0}).", "Could not save the program list for Notepad ({0})."),
         ("R_SelfCopied", "Safe Restorer jest też na pendrive.", "Safe Restorer is on the drive too."),
         ("R_SelfCopyFailed", "Nie udało się skopiować Safe Restorer na pendrive ({0}).", "Could not copy Safe Restorer to the drive ({0})."),
         ("R_SkippedHeader", "Pominięte ({0:N0})", "Skipped ({0:N0})"),
@@ -144,6 +150,10 @@ internal static class Strings
         ("RS_ConflictSuffix", "z kopii", "restored"),
         ("RS_ConfirmOverwrite", "Istniejące pliki o tych samych nazwach zostaną zastąpione wersją z kopii. Kontynuować?",
             "Existing files with the same names will be replaced by the backup version. Continue?"),
+        ("RS_ProgramListTitle", "Lista zainstalowanych programów", "List of installed programs"),
+        ("RS_ProgramListHelp", "Z komputera sprzed formatu, pozycji: {0}. Otwórz w Notatniku i sprawdź, co trzeba pobrać.",
+            "From the computer before reinstalling, entries: {0}. Open it in Notepad to see what to download."),
+        ("RS_OpenProgramList", "Otwórz w Notatniku", "Open in Notepad"),
         ("RS_Programs", "Programy do zainstalowania ({0})", "Programs to install ({0})"),
         ("RS_ProgramsHelp", "Zaznacz programy do instalacji przez winget. Otworzy się okno konsoli: zobaczysz w nim postęp i sam zaakceptujesz licencje.",
             "Select programs to install with winget. A console window opens where you see progress and accept the licenses yourself."),
@@ -168,6 +178,19 @@ internal static class Strings
         ("R_RestartAdmin", "Uruchom jako administrator", "Restart as administrator"),
         ("R_Back", "Wróć", "Back"),
         ("R_OpenTarget", "Otwórz", "Open"),
+
+        // Program list file (written in the user's language)
+        ("PL_File", "zainstalowane-programy.txt", "installed-programs.txt"),
+        ("PL_Title", "Safe Restorer – zainstalowane programy", "Safe Restorer – installed programs"),
+        ("PL_Intro", "Lista zrobiona przed formatem, tylko do odczytu. Nic nie zostało odinstalowane.",
+            "Read-only list made before reinstalling Windows. Nothing was uninstalled."),
+        ("PL_Manual", "Do pobrania ręcznie", "To download manually"),
+        ("PL_Winget", "Safe Restorer zainstaluje je przez winget", "Safe Restorer can reinstall these with winget"),
+        ("PL_All", "Zainstalowane programy", "Installed programs"),
+        ("PL_Name", "Nazwa", "Name"),
+        ("PL_Version", "Wersja", "Version"),
+        ("PL_Publisher", "Wydawca", "Publisher"),
+        ("PL_Website", "Strona", "Website"),
 
         // Dialogs
         ("Dlg_AddFolders", "Wybierz foldery do zapisania", "Choose folders to back up"),

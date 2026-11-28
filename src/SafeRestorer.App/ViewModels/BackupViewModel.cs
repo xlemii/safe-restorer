@@ -102,6 +102,7 @@ public sealed class BackupViewModel : ObservableObject
     private bool _exportApps = true;
     private bool _wingetAvailable = true;
     private bool _copySelf = true;
+    private bool _exportProgramList = true;
     private PageState _state = PageState.Edit;
     private CancellationTokenSource? _cts;
     private BackupResult? _result;
@@ -155,6 +156,7 @@ public sealed class BackupViewModel : ObservableObject
     public bool ExportApps { get => _exportApps; set => Set(ref _exportApps, value); }
     public bool WingetAvailable { get => _wingetAvailable; private set => Set(ref _wingetAvailable, value); }
     public bool CopySelf { get => _copySelf; set => Set(ref _copySelf, value); }
+    public bool ExportProgramList { get => _exportProgramList; set => Set(ref _exportProgramList, value); }
     public bool CanCopySelf => AppInfo.IsSingleFile;
 
     public PageState State
@@ -324,6 +326,8 @@ public sealed class BackupViewModel : ObservableObject
             DestinationRoot = destination,
             Name = Name,
             ExportInstalledApps = ExportApps && WingetAvailable,
+            ExportProgramList = ExportProgramList,
+            ProgramListLabels = ProgramListText.Labels(),
         };
         var cached = Folders.Where(f => f.Scan is not null)
             .ToDictionary(f => f.Path, f => f.Scan!, StringComparer.OrdinalIgnoreCase);
@@ -332,7 +336,7 @@ public sealed class BackupViewModel : ObservableObject
         Progress.Reset(Loc.Instance["P_Backup"]);
         State = PageState.Running;
 
-        var engine = new BackupEngine(_knownFolders, new WingetService());
+        var engine = new BackupEngine(_knownFolders, new WingetService(), new RegistryInstalledProgramsSource());
         var progress = new Progress<CopyProgress>(Progress.Update);
         var token = _cts.Token;
         try
@@ -424,6 +428,10 @@ public sealed class BackupViewModel : ObservableObject
         ResultLines.Add(loc.Format("R_BackupSummary", manifest.TotalFiles, PathUtil.FormatBytes(manifest.TotalBytes), _result.BackupDirectory));
         if (_result.Winget is { } w)
             ResultLines.Add(w.Success ? loc.Format("R_WingetSaved", w.PackageCount) : loc.Format("R_WingetFailed", w.Message));
+        if (_result.ProgramListCount is { } count)
+            ResultLines.Add(loc.Format("R_ProgramListSaved", count));
+        else if (_result.ProgramListError is { } error)
+            ResultLines.Add(loc.Format("R_ProgramListFailed", error));
         if (_selfCopy is { } copy)
             ResultLines.Add(copy.Done ? loc["R_SelfCopied"] : loc.Format("R_SelfCopyFailed", copy.Error));
         if (!_result.Cancelled) ResultLines.Add(loc["R_Next"]);

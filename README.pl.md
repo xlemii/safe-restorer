@@ -36,6 +36,9 @@ programy portable. Po instalacji trzeba pamiętać, gdzie co było. Safe Restore
   folder z datą, a przy wczytywaniu wybierasz, której użyć.
 - **Zwykłe pliki.** Kopie to zwykłe foldery na pendrive, czytelne bez programu. Obok leży `manifest.json`
   z informacją, skąd pochodzi każdy folder.
+- **Lista wszystkich programów do Notatnika.** Zapisuje `zainstalowane-programy.txt` ze wszystkimi programami
+  z listy „Aplikacje zainstalowane” (nazwa, wersja, wydawca, strona), podzielonymi na „do pobrania ręcznie” i
+  „zainstaluje winget”. Lista jest tylko odczytywana: nic nie jest odinstalowywane ani usuwane.
 - **Lista programów.** Opcjonalnie zapisuje `winget export` zainstalowanych programów i po formacie pozwala
   zainstalować wybrane (każdą licencję widzisz i akceptujesz sam).
 - **Bezpiecznie od początku.** Nic nie jest nadpisywane po cichu. Identyczne pliki są pomijane, a różne
@@ -55,7 +58,8 @@ D:\Gry\Portable                ──┼─USB──┼──▶ D:\Gry\Portable
                                  │
                                  └─ E:\SafeRestorer\backups\2026-11-28_2330_Mój PC\
                                         manifest.json        ← skąd pochodzi każdy folder
-                                        winget-apps.json     ← lista programów (opcjonalnie)
+                                        winget-apps.json     ← programy dla winget (opcjonalnie)
+                                        zainstalowane-programy.txt ← wszystkie programy, do Notatnika
                                         data\001_Projekty\…  ← zwykłe kopie plików
                                         data\002_Portable\…
 ```
