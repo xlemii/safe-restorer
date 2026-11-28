@@ -28,7 +28,7 @@
         <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="16,22,16,18">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,30">
-                    <Image Source="/Assets/app.ico" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Image Source="/Assets/app.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="Fant" />
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="Safe Restorer" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold" />
                         <TextBlock Text="{l:T App_Tagline}" Style="{StaticResource Muted}" FontSize="12" Width="160" />

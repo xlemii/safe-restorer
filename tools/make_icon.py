@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ICO = ROOT / "src" / "SafeRestorer.App" / "Assets" / "app.ico"
 PNG = ROOT / "docs" / "icon.png"
+APP_PNG = ROOT / "src" / "SafeRestorer.App" / "Assets" / "app.png"  # sharp in-app logo
 
 C1 = (47, 111, 235)   # blue
 C2 = (124, 92, 255)   # violet
@@ -101,6 +102,7 @@ def main():
     images = [(s, png_bytes(s, render(s))) for s in sizes]
     PNG.parent.mkdir(parents=True, exist_ok=True)
     PNG.write_bytes(images[-1][1])
+    APP_PNG.write_bytes(images[-1][1])
 
     header = struct.pack("<HHH", 0, 1, len(images))
     offset = 6 + 16 * len(images)
@@ -111,7 +113,7 @@ def main():
         offset += len(data)
     ICO.parent.mkdir(parents=True, exist_ok=True)
     ICO.write_bytes(header + entries + b"".join(d for _, d in images))
-    print(f"wrote {ICO} and {PNG}")
+    print(f"wrote {ICO}, {PNG} and {APP_PNG}")
 
 
 if __name__ == "__main__":
