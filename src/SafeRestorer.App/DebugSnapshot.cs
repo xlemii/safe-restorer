@@ -96,6 +96,14 @@ internal static class DebugSnapshot
         vm.Restore.OpenLocation(destination);
         await Save(window, outDir, "5-restore");
 
+        // Restore preview: untick one file, it must not be restored.
+        var restorePreview = vm.Restore.Items[0].Preview;
+        restorePreview.ShowFiles = true;
+        await WaitUntil(() => !restorePreview.IsLoading && restorePreview.Nodes.Count > 0);
+        var note = restorePreview.Nodes.OfType<FileRowVm>().First(f => f.Name == "notatka");
+        note.IsIncluded = false;
+        await Save(window, outDir, "5b-restore-preview");
+
         vm.Restore.StartCommand.Execute(null);
         await WaitUntil(() => vm.Restore.IsDone, 60);
         await Save(window, outDir, "6-restore-done");

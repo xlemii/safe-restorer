@@ -10,7 +10,8 @@ public enum ConflictPolicy
     SkipExisting,
 }
 
-public sealed record RestoreJob(BackupItem Item, string TargetPath);
+/// <param name="ExcludedFiles">Paths relative to the backed-up folder that the user unticked; they are not restored.</param>
+public sealed record RestoreJob(BackupItem Item, string TargetPath, IReadOnlySet<string>? ExcludedFiles = null);
 
 public sealed class RestoreResult
 {
@@ -49,7 +50,15 @@ public sealed class RestoreEngine
                     result.Errors.Add(new(job.Item.DisplayName, "missing in backup"));
                     continue;
                 }
-                scans.Add((job, FileScanner.Scan(source, ct)));
+                var scan = FileScanner.Scan(source, ct);
+                if (job.ExcludedFiles is { Count: > 0 } excluded)
+                {
+                    var kept = scan.Files.Where(f => !excluded.Contains(f.RelativePath)).ToList();
+                    scan.ExcludedCount = scan.Files.Count - kept.Count;
+                    scan.Files.Clear();
+                    scan.Files.AddRange(kept);
+                }
+                scans.Add((job, scan));
             }
         }, ct);
 

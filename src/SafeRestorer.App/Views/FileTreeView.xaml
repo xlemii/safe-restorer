@@ -12,7 +12,7 @@
             <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="10,4" FontSize="12"
                     Content="{l:T B_IncludeAll}" Command="{Binding IncludeAllCommand}" />
             <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" FontSize="12" Foreground="{DynamicResource WarningBrush}" Margin="0,0,8,0" />
-            <TextBlock Text="{l:T B_ExcludedInfo}" FontSize="12" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding ExcludedNotice}" FontSize="12" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" />
         </DockPanel>
         <TextBlock Text="{l:T B_FolderEmpty}" Style="{StaticResource Muted}"
                    Visibility="{Binding HasNoFiles, Converter={StaticResource BoolToVis}}" />

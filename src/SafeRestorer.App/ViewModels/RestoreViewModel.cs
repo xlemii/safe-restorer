@@ -23,14 +23,26 @@ public sealed class BackupRowVm(BackupEntry entry) : ObservableObject
 
 public sealed class RestoreRowVm : ObservableObject
 {
-    private readonly Action _changed;
+    private readonly Action? _changed;
     private bool _isSelected = true;
     private TargetStatus _status;
     private string? _targetPath;
 
-    public RestoreRowVm(BackupItem item, ResolvedTarget target, Action changed)
+    public RestoreRowVm(BackupItem item, ResolvedTarget target, string backupDirectory, Action changed)
     {
         Item = item;
+        SourcePath = Path.Combine(backupDirectory, item.StoredPath);
+        var source = SourcePath;
+        Preview = new FilePreviewVm(source)
+        {
+            LazyScan = ct => FileScanner.Scan(source, ct),
+            ExcludedNotice = Loc.Instance["RS_ExcludedInfo"],
+        };
+        Preview.SelectionChanged += () =>
+        {
+            Raise(nameof(SizeText));
+            _changed?.Invoke();
+        };
         _status = target.Status;
         _targetPath = target.TargetPath;
         _changed = changed;
@@ -39,10 +51,24 @@ public sealed class RestoreRowVm : ObservableObject
     }
 
     public BackupItem Item { get; }
+
+    /// <summary>The copy of this folder inside the backup.</summary>
+    public string SourcePath { get; }
+
+    /// <summary>Tree of the backed-up files; unticked files are not restored.</summary>
+    public FilePreviewVm Preview { get; }
+
+    /// <summary>Bytes that will be restored (all files until the preview was opened).</summary>
+    public long SelectedBytes => Preview.Scan is null ? Item.TotalBytes : Preview.IncludedBytes;
+
+    /// <summary>Unticked files as paths relative to the folder, for the restore engine.</summary>
+    public IReadOnlySet<string> ExcludedRelativePaths =>
+        Preview.Excluded.Select(f => Path.GetRelativePath(SourcePath, f)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
     public ICommand ChangeCommand { get; }
     public ICommand ConfirmCommand { get; }
 
-    public bool IsSelected { get => _isSelected; set { if (Set(ref _isSelected, value)) _changed(); } }
+    public bool IsSelected { get => _isSelected; set { if (Set(ref _isSelected, value)) _changed?.Invoke(); } }
 
     public TargetStatus Status
     {
@@ -52,7 +78,7 @@ public sealed class RestoreRowVm : ObservableObject
             if (!Set(ref _status, value)) return;
             Raise(nameof(StatusText));
             Raise(nameof(CanConfirm));
-            _changed();
+            _changed?.Invoke();
         }
     }
 
@@ -60,7 +86,10 @@ public sealed class RestoreRowVm : ObservableObject
 
     public string Name => Item.DisplayName;
     public string Glyph => KnownFolderNames.Glyph(Item.KnownFolder is not null && Item.RelativePath.Length == 0 ? Item.KnownFolder : null);
-    public string SizeText => Loc.Instance.Format("B_FilesFmt", PathUtil.FormatBytes(Item.TotalBytes), Item.FileCount);
+    public string SizeText => Preview.Scan is null
+        ? Loc.Instance.Format("B_FilesFmt", PathUtil.FormatBytes(Item.TotalBytes), Item.FileCount)
+        : Loc.Instance.Format("B_FilesFmt", PathUtil.FormatBytes(Preview.IncludedBytes), Preview.IncludedCount)
+          + (Preview.ExcludedCount > 0 ? " " + Loc.Instance.Format("B_ExcludedFmt", Preview.ExcludedCount) : "");
     public string WasText => Loc.Instance.Format("RS_WasAt", Item.OriginalPath);
     public string StatusText => Loc.Instance["RS_Status_" + Status];
     public string TargetText => TargetPath ?? Loc.Instance["RS_NoTarget"];
@@ -80,7 +109,7 @@ public sealed class RestoreRowVm : ObservableObject
             : Path.Combine(normalized, name);
         Status = TargetStatus.Manual;
         IsSelected = true;
-        _changed();
+        _changed?.Invoke();
     }
 }
 
@@ -196,7 +225,7 @@ public sealed class RestoreViewModel : ObservableObject
         get
         {
             var selected = Items.Where(i => i.IsSelected).ToList();
-            return Loc.Instance.Format("RS_Summary", PathUtil.FormatBytes(selected.Sum(i => i.Item.TotalBytes)), selected.Count);
+            return Loc.Instance.Format("RS_Summary", PathUtil.FormatBytes(selected.Sum(i => i.SelectedBytes)), selected.Count);
         }
     }
 
@@ -271,7 +300,7 @@ public sealed class RestoreViewModel : ObservableObject
             var resolver = new PathResolver(new WindowsKnownFolderProvider(), new RealFileSystemProbe(),
                 Path.GetPathRoot(backup.Entry.Directory));
             foreach (var item in backup.Entry.Manifest.Items)
-                Items.Add(new RestoreRowVm(item, resolver.Resolve(item), OnRowsChanged));
+                Items.Add(new RestoreRowVm(item, resolver.Resolve(item), backup.Entry.Directory, OnRowsChanged));
 
             if (backup.Entry.Manifest.InstalledAppsFile is { } appsFile)
             {
@@ -341,7 +370,7 @@ public sealed class RestoreViewModel : ObservableObject
 
         var backupDir = SelectedBackup.Entry.Directory;
         var jobs = Items.Where(i => i.IsSelected && i.TargetPath is not null)
-            .Select(i => new RestoreJob(i.Item, i.TargetPath!))
+            .Select(i => new RestoreJob(i.Item, i.TargetPath!, i.ExcludedRelativePaths))
             .ToList();
         var policy = _policy;
         var suffix = Loc.Instance["RS_ConflictSuffix"];

@@ -130,6 +130,22 @@ public class EngineTests
     }
 
     [Fact]
+    public async Task Restore_skips_unticked_files()
+    {
+        using var tmp = new TempDir();
+        var (backup, _, _) = await MakeBackup(tmp);
+        var target = Path.Combine(tmp.Path, "restored");
+        var skip = new HashSet<string>([Path.Combine("SRC", "MAIN.CS")], StringComparer.OrdinalIgnoreCase);
+
+        var result = await new RestoreEngine().RunAsync(backup.BackupDirectory,
+            [new RestoreJob(backup.Manifest.Items[0], target, skip)], ConflictPolicy.KeepBoth, "restored");
+
+        Assert.Equal(1, result.Copied);
+        Assert.True(File.Exists(Path.Combine(target, "readme.txt")));
+        Assert.False(File.Exists(Path.Combine(target, "src", "main.cs")));
+    }
+
+    [Fact]
     public void UniqueName_counts_up()
     {
         using var tmp = new TempDir();

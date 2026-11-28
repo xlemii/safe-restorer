@@ -35,6 +35,9 @@ public sealed class FilePreviewVm : ObservableObject
     /// <summary>Folder the relative paths are based on.</summary>
     public string RootPath { get; }
 
+    /// <summary>Text shown when some files are unticked (differs between backup and restore).</summary>
+    public string ExcludedNotice { get; init; } = Loc.Instance["B_ExcludedInfo"];
+
     /// <summary>Optional: how to scan the folder when the preview is opened and no scan exists yet.</summary>
     public Func<CancellationToken, ScanResult>? LazyScan { get; init; }
 

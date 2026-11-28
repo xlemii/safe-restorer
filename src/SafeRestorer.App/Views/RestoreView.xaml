@@ -117,6 +117,10 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
                                                 <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,9,12,0" />
                                                 <Border Grid.Column="1" Width="38" Height="38" CornerRadius="9" Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Top">
                                                     <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
@@ -143,9 +147,15 @@
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                                                         <Button Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="13" Command="{Binding ConfirmCommand}"
                                                                 Content="{l:T RS_Confirm}" Visibility="{Binding CanConfirm, Converter={StaticResource BoolToVis}}" />
+                                                        <ToggleButton Style="{StaticResource ToggleChip}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                      IsChecked="{Binding Preview.ShowFiles}" Content="{l:T B_ShowFiles}" ToolTip="{l:T RS_ShowFilesTip}" />
                                                         <Button Style="{StaticResource SmallButton}" Command="{Binding ChangeCommand}" Content="{l:T RS_Change}" />
                                                     </StackPanel>
                                                 </StackPanel>
+
+                                                <!-- Files inside this folder of the backup -->
+                                                <v:FileTreeView Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Margin="12,12,0,2" DataContext="{Binding Preview}"
+                                                                Visibility="{Binding ShowFiles, Converter={StaticResource BoolToVis}}" />
                                             </Grid>
                                         </Border>
                                         <DataTemplate.Triggers>
