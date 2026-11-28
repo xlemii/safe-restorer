@@ -14,6 +14,10 @@ public sealed class ScanResult
 
     /// <summary>Files left out on purpose by the user (not errors).</summary>
     public int ExcludedCount { get; set; }
+
+    /// <summary>Junk files left out (see <see cref="JunkFilter"/>).</summary>
+    public int JunkCount { get; set; }
+    public long JunkBytes { get; set; }
     public long TotalBytes => Files.Sum(f => f.Length);
 }
 

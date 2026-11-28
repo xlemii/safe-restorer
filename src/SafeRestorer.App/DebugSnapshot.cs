@@ -31,6 +31,7 @@ internal static class DebugSnapshot
         vm.Backup.ExportApps = false;
         vm.Backup.Name = "Test";
         await WaitUntil(() => !vm.Backup.IsScanning);
+        var junkCheck = vm.Backup.Folders[0].SizeText;
         await Save(window, outDir, "1-backup-dark");
 
         vm.Backup.ShowPrograms = true;
@@ -109,7 +110,7 @@ internal static class DebugSnapshot
         await Save(window, outDir, "6-restore-done");
 
         File.WriteAllText(Path.Combine(outDir, "result.txt"),
-            $"thumbs: {thumbCheck}\ntree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
+            $"junk: {junkCheck}\nthumbs: {thumbCheck}\ntree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
         Application.Current.Shutdown();
     }
 

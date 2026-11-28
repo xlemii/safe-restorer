@@ -60,6 +60,9 @@ public sealed class BackupItem
 
     /// <summary>Files the user unticked in the preview before the backup.</summary>
     public int ExcludedCount { get; set; }
+
+    /// <summary>Junk files left out automatically (node_modules, Thumbs.db, temp files…).</summary>
+    public int JunkCount { get; set; }
     public List<SkippedEntry> Skipped { get; set; } = [];
 }
 

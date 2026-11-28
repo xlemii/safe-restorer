@@ -64,7 +64,8 @@ public sealed class FolderRowVm : ObservableObject
         IsScanning ? Loc.Instance["B_Scanning"]
         : ScanFailed || Scan is null ? Loc.Instance["B_ScanFailed"]
         : Loc.Instance.Format("B_FilesFmt", PathUtil.FormatBytes(Preview.IncludedBytes), Preview.IncludedCount)
-          + (Preview.ExcludedCount > 0 ? " " + Loc.Instance.Format("B_ExcludedFmt", Preview.ExcludedCount) : "");
+          + (Preview.ExcludedCount > 0 ? " " + Loc.Instance.Format("B_ExcludedFmt", Preview.ExcludedCount) : "")
+          + (Preview.JunkCount > 0 ? " " + Loc.Instance.Format("B_JunkFmt", Preview.JunkCount) : "");
 
     public string MappingText => Known is { } id
         ? Loc.Instance.Format("B_ReturnsTo", KnownFolderNames.Name(id) + (Relative.Length > 0 ? "\\" + Relative : ""))
@@ -130,6 +131,7 @@ public sealed class BackupViewModel : ObservableObject
     private bool _wingetAvailable = true;
     private bool _copySelf = true;
     private bool _exportProgramList = true;
+    private bool _skipJunk = true;
     private PageState _state = PageState.Edit;
     private CancellationTokenSource? _cts;
     private BackupResult? _result;
@@ -185,6 +187,18 @@ public sealed class BackupViewModel : ObservableObject
     public bool WingetAvailable { get => _wingetAvailable; private set => Set(ref _wingetAvailable, value); }
     public bool CopySelf { get => _copySelf; set => Set(ref _copySelf, value); }
     public bool ExportProgramList { get => _exportProgramList; set => Set(ref _exportProgramList, value); }
+
+    /// <summary>Leave out node_modules, Thumbs.db, temp files and similar junk.</summary>
+    public bool SkipJunk
+    {
+        get => _skipJunk;
+        set
+        {
+            if (!Set(ref _skipJunk, value)) return;
+            foreach (var folder in Folders) folder.Preview.SkipJunk = value;
+            Revalidate();
+        }
+    }
     public bool CanCopySelf => AppInfo.IsSingleFile;
 
     // ---- Preview of the installed programs list (read-only, loaded on first open) ----
@@ -294,6 +308,7 @@ public sealed class BackupViewModel : ObservableObject
     {
         if (Folders.Any(f => PathUtil.IsSame(f.Path, path))) return;
         var row = new FolderRowVm(path, _knownFolders);
+        row.Preview.SkipJunk = SkipJunk;
         row.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(FolderRowVm.IsScanning) or nameof(FolderRowVm.ExcludedCount)) Revalidate();
@@ -454,6 +469,7 @@ public sealed class BackupViewModel : ObservableObject
             ExportProgramList = ExportProgramList,
             ProgramListLabels = ProgramListText.Labels(),
             ExcludedFiles = Folders.SelectMany(f => f.Excluded).ToHashSet(StringComparer.OrdinalIgnoreCase),
+            SkipJunk = SkipJunk,
         };
         var cached = Folders.Where(f => f.Scan is not null)
             .ToDictionary(f => f.Path, f => f.Scan!, StringComparer.OrdinalIgnoreCase);

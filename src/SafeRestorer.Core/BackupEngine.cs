@@ -18,6 +18,9 @@ public sealed class BackupOptions
 
     /// <summary>Full paths of files the user unticked in the preview; they are not copied.</summary>
     public IReadOnlySet<string> ExcludedFiles { get; init; } = new HashSet<string>();
+
+    /// <summary>Leave out junk such as node_modules, Thumbs.db and temp files (see <see cref="JunkFilter"/>).</summary>
+    public bool SkipJunk { get; init; }
 }
 
 public sealed record PlannedFolder(string Path, ScanResult Scan, KnownFolderId? KnownFolder, string RelativePath);
@@ -136,6 +139,7 @@ public sealed class BackupEngine(
                 ? cached
                 : FileScanner.Scan(path, ct);
             scan = WithoutExcluded(scan, options.ExcludedFiles);
+            if (options.SkipJunk) scan = JunkFilter.WithoutJunk(scan);
             planned.Add(new(path, scan, match?.Id, match?.RelativePath ?? ""));
         }
 
@@ -201,6 +205,7 @@ public sealed class BackupEngine(
                 StoredPath = Path.Combine(DataFolderName, $"{id}_{PathUtil.SafeName(name)}"),
                 Skipped = [.. folder.Scan.Skipped],
                 ExcludedCount = folder.Scan.ExcludedCount,
+                JunkCount = folder.Scan.JunkCount,
             });
         }
         ManifestSerializer.Save(manifest, backupDir);

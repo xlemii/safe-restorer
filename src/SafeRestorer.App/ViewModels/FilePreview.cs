@@ -23,6 +23,7 @@ public sealed class FilePreviewVm : ObservableObject
     private FolderNodeVm? _tree;
     private string _formatSummary = "";
     private int _version;
+    private bool _skipJunk;
 
     public FilePreviewVm(string rootPath)
     {
@@ -56,7 +57,6 @@ public sealed class FilePreviewVm : ObservableObject
             Set(ref _scan, value);
             Reset();
             Raise(nameof(HasNoFiles));
-            if (ShowFiles) _ = BuildAsync();
         }
     }
 
@@ -73,6 +73,20 @@ public sealed class FilePreviewVm : ObservableObject
 
     public bool IsLoading { get => _isLoading; private set => Set(ref _isLoading, value); }
 
+    /// <summary>Hide junk (node_modules, Thumbs.db, temp files…): it is not shown and not counted.</summary>
+    public bool SkipJunk
+    {
+        get => _skipJunk;
+        set
+        {
+            if (!Set(ref _skipJunk, value)) return;
+            Rebuild();
+            RaiseSelection(notify: true);
+        }
+    }
+
+    public int JunkCount => SkipJunk && Scan is not null ? Scan.Files.Count(f => JunkFilter.IsJunk(f.RelativePath)) : 0;
+
     /// <summary>
     /// Visible rows, in order: subfolders (<see cref="FolderNodeVm"/>), files (<see cref="FileRowVm"/>) and
     /// "more files" notes (<see cref="MoreRowVm"/>). Expanding or collapsing a folder inserts or removes rows.
@@ -85,7 +99,8 @@ public sealed class FilePreviewVm : ObservableObject
     /// <summary>Full paths of unticked files; they are left out.</summary>
     public HashSet<string> Excluded { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public IEnumerable<ScannedFile> AllFiles => Scan?.Files ?? [];
+    public IEnumerable<ScannedFile> AllFiles =>
+        Scan is null ? [] : SkipJunk ? Scan.Files.Where(f => !JunkFilter.IsJunk(f.RelativePath)) : Scan.Files;
     public IEnumerable<ScannedFile> IncludedFiles => AllFiles.Where(f => !Excluded.Contains(f.FullPath));
     public long IncludedBytes => IncludedFiles.Sum(f => f.Length);
     public int IncludedCount => IncludedFiles.Count();
@@ -98,14 +113,23 @@ public sealed class FilePreviewVm : ObservableObject
 
     private void Reset()
     {
+        Excluded.Clear();
+        Rebuild();
+        RaiseSelection(notify: false);
+    }
+
+    /// <summary>Drops the built tree (keeps the ticks) and rebuilds it if the preview is open.</summary>
+    private void Rebuild()
+    {
         _version++;
         _tree = null;
         _fileRows.Clear();
         Nodes.Clear();
-        Excluded.Clear();
         FormatSummary = "";
+        IsLoading = false;
         Raise(nameof(Tree));
-        RaiseSelection(notify: false);
+        Raise(nameof(JunkCount));
+        if (ShowFiles && Scan is not null) _ = BuildAsync();
     }
 
     /// <summary>Scans (if needed) and builds the tree and the format summary off the UI thread.</summary>
@@ -125,8 +149,8 @@ public sealed class FilePreviewVm : ObservableObject
                 RaiseSelection(notify: true);
             }
 
-            var files = Scan?.Files;
-            if (files is null) return;
+            if (Scan is null) return;
+            var files = AllFiles.ToList();
             var (node, summary) = await Task.Run(() => (FileTreeNode.Build(files), BuildFormatSummary(files)));
             if (version != _version) return; // the scan changed meanwhile
 
@@ -252,6 +276,7 @@ public sealed class FilePreviewVm : ObservableObject
         Raise(nameof(HasExcluded));
         Raise(nameof(IncludedBytes));
         Raise(nameof(IncludedCount));
+        Raise(nameof(JunkCount));
         if (notify) SelectionChanged?.Invoke();
     }
 }
