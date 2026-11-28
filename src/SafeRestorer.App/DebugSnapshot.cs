@@ -43,6 +43,10 @@ internal static class DebugSnapshot
 
         vm.Backup.Folders[0].ShowFiles = true;
         await Save(window, outDir, "1d-file-preview");
+        // Untick the biggest file: it must be left out of the backup.
+        var biggest = vm.Backup.Folders[0].Files.OrderByDescending(f => f.File.Length).First();
+        biggest.IsIncluded = false;
+        await Save(window, outDir, "1e-file-unticked");
         vm.Backup.Folders[0].ShowFiles = false;
 
         vm.IsThemeLight = true;

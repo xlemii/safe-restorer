@@ -38,6 +38,7 @@ public sealed class FolderRowVm : ObservableObject
         {
             Set(ref _scan, value);
             _files = null;
+            Excluded.Clear();
             Raise(nameof(SizeText));
             Raise(nameof(CanShowFiles));
             RaiseFiles();
@@ -61,8 +62,38 @@ public sealed class FolderRowVm : ObservableObject
         : _files ??= Scan.Files
             .OrderBy(f => f.RelativePath, StringComparer.CurrentCultureIgnoreCase)
             .Take(MaxPreviewFiles)
-            .Select(f => new FileRowVm(f))
+            .Select(f => new FileRowVm(f, !Excluded.Contains(f.FullPath), OnFileToggled))
             .ToList();
+
+    /// <summary>Full paths of files the user unticked; they are left out of the backup.</summary>
+    public HashSet<string> Excluded { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public int ExcludedCount => Excluded.Count;
+    public bool HasExcluded => Excluded.Count > 0;
+    public IEnumerable<ScannedFile> IncludedFiles => Scan?.Files.Where(f => !Excluded.Contains(f.FullPath)) ?? [];
+    public long IncludedBytes => IncludedFiles.Sum(f => f.Length);
+
+    public void IncludeAll()
+    {
+        Excluded.Clear();
+        if (_files is not null)
+            foreach (var f in _files) f.SetIncludedSilently(true);
+        OnExclusionChanged();
+    }
+
+    private void OnFileToggled(FileRowVm file)
+    {
+        if (file.IsIncluded) Excluded.Remove(file.FullPath);
+        else Excluded.Add(file.FullPath);
+        OnExclusionChanged();
+    }
+
+    private void OnExclusionChanged()
+    {
+        Raise(nameof(ExcludedCount));
+        Raise(nameof(HasExcluded));
+        Raise(nameof(SizeText));
+    }
 
     public bool HasNoFiles => ShowFiles && Scan is { Files.Count: 0 };
 
@@ -98,7 +129,8 @@ public sealed class FolderRowVm : ObservableObject
     public string SizeText =>
         IsScanning ? Loc.Instance["B_Scanning"]
         : ScanFailed || Scan is null ? Loc.Instance["B_ScanFailed"]
-        : Loc.Instance.Format("B_FilesFmt", PathUtil.FormatBytes(Scan.TotalBytes), Scan.Files.Count);
+        : Loc.Instance.Format("B_FilesFmt", PathUtil.FormatBytes(IncludedBytes), Scan.Files.Count - Excluded.Count)
+          + (Excluded.Count > 0 ? " " + Loc.Instance.Format("B_ExcludedFmt", Excluded.Count) : "");
 
     public string MappingText => Known is { } id
         ? Loc.Instance.Format("B_ReturnsTo", KnownFolderNames.Name(id) + (Relative.Length > 0 ? "\\" + Relative : ""))
@@ -106,9 +138,25 @@ public sealed class FolderRowVm : ObservableObject
 }
 
 /// <summary>One file in the folder preview: name (with subfolder), format and size.</summary>
-public sealed class FileRowVm(ScannedFile file) : ObservableObject
+public sealed class FileRowVm(ScannedFile file, bool included, Action<FileRowVm> toggled) : ObservableObject
 {
+    private bool _isIncluded = included;
+
     public ScannedFile File { get; } = file;
+
+    /// <summary>Ticked = goes into the backup.</summary>
+    public bool IsIncluded
+    {
+        get => _isIncluded;
+        set { if (Set(ref _isIncluded, value)) toggled(this); }
+    }
+
+    internal void SetIncludedSilently(bool value)
+    {
+        _isIncluded = value;
+        Raise(nameof(IsIncluded));
+    }
+
     public string FullPath => File.FullPath;
     public string Name => File.RelativePath;
     public string Format => FormatOf(File.RelativePath);
@@ -191,6 +239,7 @@ public sealed class BackupViewModel : ObservableObject
         _settings = settings;
         UseLastCommand = new AsyncCommand(UseLastSelectionAsync);
         OpenFileCommand = new RelayCommand(p => { if (p is FileRowVm f) Dialogs.OpenFile(f.FullPath); });
+        IncludeAllCommand = new RelayCommand(p => { if (p is FolderRowVm row) row.IncludeAll(); });
         Folders.CollectionChanged += (_, _) => Revalidate();
         AddFolderCommand = new RelayCommand(AddFolders);
         QuickAddCommand = new RelayCommand(p => { if (p is QuickFolderVm q && _knownFolders.GetPath(q.Id) is { } path) AddFolder(path); });
@@ -225,6 +274,7 @@ public sealed class BackupViewModel : ObservableObject
     public ICommand AddFolderCommand { get; }
     public ICommand UseLastCommand { get; }
     public ICommand OpenFileCommand { get; }
+    public ICommand IncludeAllCommand { get; }
     public ICommand QuickAddCommand { get; }
     public ICommand RemoveFolderCommand { get; }
     public ICommand RefreshDrivesCommand { get; }
@@ -329,7 +379,7 @@ public sealed class BackupViewModel : ObservableObject
     public bool CanStart { get; private set; }
 
     public string SummaryText => Loc.Instance.Format("B_Summary",
-        PathUtil.FormatBytes(Folders.Sum(f => f.Scan?.TotalBytes ?? 0)), Folders.Count);
+        PathUtil.FormatBytes(Folders.Sum(f => f.IncludedBytes)), Folders.Count);
 
     // Result
     public bool ResultSuccess => _result is { Cancelled: false };
@@ -351,7 +401,7 @@ public sealed class BackupViewModel : ObservableObject
         var row = new FolderRowVm(path, _knownFolders);
         row.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(FolderRowVm.IsScanning)) Revalidate();
+            if (e.PropertyName is nameof(FolderRowVm.IsScanning) or nameof(FolderRowVm.ExcludedCount)) Revalidate();
         };
         Folders.Add(row);
         _ = ScanAsync(row);
@@ -473,7 +523,7 @@ public sealed class BackupViewModel : ObservableObject
         var drive = SelectedDrive?.Drive;
         if (drive is not null && !IsScanning)
         {
-            var files = Folders.Where(f => f.Scan is not null).SelectMany(f => f.Scan!.Files).ToList();
+            var files = Folders.SelectMany(f => f.IncludedFiles).ToList();
             var isFat32 = string.Equals(drive.FileSystem, "FAT32", StringComparison.OrdinalIgnoreCase);
             var tooLarge = isFat32 ? files.Where(f => f.Length > BackupEngine.Fat32MaxFileSize).ToList() : [];
             if (tooLarge.Count > 0)
@@ -508,6 +558,7 @@ public sealed class BackupViewModel : ObservableObject
             ExportInstalledApps = ExportApps && WingetAvailable,
             ExportProgramList = ExportProgramList,
             ProgramListLabels = ProgramListText.Labels(),
+            ExcludedFiles = Folders.SelectMany(f => f.Excluded).ToHashSet(StringComparer.OrdinalIgnoreCase),
         };
         var cached = Folders.Where(f => f.Scan is not null)
             .ToDictionary(f => f.Path, f => f.Scan!, StringComparer.OrdinalIgnoreCase);

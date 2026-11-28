@@ -114,6 +114,13 @@
                                                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Margin="12,12,0,2"
                                                             Visibility="{Binding ShowFiles, Converter={StaticResource BoolToVis}}">
                                                     <TextBlock Text="{Binding FormatSummary}" FontSize="12" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                                    <DockPanel Margin="0,0,0,8" Visibility="{Binding HasExcluded, Converter={StaticResource BoolToVis}}">
+                                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="10,4" FontSize="12"
+                                                                Content="{l:T B_IncludeAll}" CommandParameter="{Binding}"
+                                                                Command="{Binding DataContext.IncludeAllCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" FontSize="12" Foreground="{DynamicResource WarningBrush}" Margin="0,0,8,0" />
+                                                        <TextBlock Text="{l:T B_ExcludedInfo}" FontSize="12" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Center" />
+                                                    </DockPanel>
                                                     <TextBlock Text="{l:T B_FolderEmpty}" Style="{StaticResource Muted}"
                                                                Visibility="{Binding HasNoFiles, Converter={StaticResource BoolToVis}}" />
                                                     <ItemsControl Style="{StaticResource PreviewList}" ItemsSource="{Binding Files}" MaxHeight="280">
@@ -127,21 +134,34 @@
                                                                 </Border.InputBindings>
                                                                 <Grid>
                                                                     <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto" />
                                                                         <ColumnDefinition Width="70" />
                                                                         <ColumnDefinition Width="*" />
                                                                         <ColumnDefinition Width="Auto" />
                                                                     </Grid.ColumnDefinitions>
-                                                                    <Border Style="{StaticResource FormatBadge}">
-                                                                        <TextBlock Text="{Binding Format}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis" MaxWidth="58" />
-                                                                    </Border>
-                                                                    <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" VerticalAlignment="Center" />
-                                                                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" Margin="12,0,6,0" VerticalAlignment="Center" />
+                                                                    <CheckBox IsChecked="{Binding IsIncluded}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                                    <Grid x:Name="FileInfo" Grid.Column="1" Grid.ColumnSpan="3">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="70" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <Border Style="{StaticResource FormatBadge}">
+                                                                            <TextBlock Text="{Binding Format}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis" MaxWidth="58" />
+                                                                        </Border>
+                                                                        <TextBlock x:Name="FileName" Grid.Column="1" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                                        <TextBlock Grid.Column="2" Text="{Binding SizeText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" Margin="12,0,6,0" VerticalAlignment="Center" />
+                                                                    </Grid>
                                                                 </Grid>
                                                                 </Border>
                                                                 <DataTemplate.Triggers>
                                                                     <Trigger SourceName="FileRow" Property="IsMouseOver" Value="True">
                                                                         <Setter TargetName="FileRow" Property="Background" Value="{DynamicResource HoverBrush}" />
                                                                     </Trigger>
+                                                                    <DataTrigger Binding="{Binding IsIncluded}" Value="False">
+                                                                        <Setter TargetName="FileInfo" Property="Opacity" Value="0.4" />
+                                                                        <Setter TargetName="FileName" Property="TextDecorations" Value="Strikethrough" />
+                                                                    </DataTrigger>
                                                                 </DataTemplate.Triggers>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>

@@ -104,6 +104,32 @@ public class EngineTests
     }
 
     [Fact]
+    public async Task Excluded_files_are_not_copied()
+    {
+        using var tmp = new TempDir();
+        var src = tmp.Sub("src");
+        TempDir.WriteFile(Path.Combine(src, "keep.txt"), "keep");
+        var skip = TempDir.WriteFile(Path.Combine(src, "sub", "SKIP.bin"), new string('x', 100));
+        var engine = new BackupEngine(new FakeKnownFolders([]));
+        var plan = await engine.PlanAsync(new BackupOptions
+        {
+            Folders = [src],
+            DestinationRoot = tmp.Sub("usb"),
+            ExcludedFiles = new HashSet<string>([skip.ToLowerInvariant()], StringComparer.OrdinalIgnoreCase),
+        });
+
+        Assert.Equal(1, plan.TotalFiles);
+        Assert.Equal(4, plan.TotalBytes);
+
+        var result = await engine.RunAsync(plan);
+        var stored = Path.Combine(result.BackupDirectory, result.Manifest.Items[0].StoredPath);
+        Assert.True(File.Exists(Path.Combine(stored, "keep.txt")));
+        Assert.False(File.Exists(Path.Combine(stored, "sub", "SKIP.bin")));
+        Assert.True(Directory.Exists(Path.Combine(stored, "sub"))); // folder structure stays
+        Assert.Equal(1, ManifestSerializer.Load(Path.Combine(result.BackupDirectory, BackupManifest.FileName)).Items[0].ExcludedCount);
+    }
+
+    [Fact]
     public void UniqueName_counts_up()
     {
         using var tmp = new TempDir();

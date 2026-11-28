@@ -57,6 +57,9 @@ public sealed class BackupItem
     public long TotalBytes { get; set; }
     public int FileCount { get; set; }
     public bool Completed { get; set; }
+
+    /// <summary>Files the user unticked in the preview before the backup.</summary>
+    public int ExcludedCount { get; set; }
     public List<SkippedEntry> Skipped { get; set; } = [];
 }
 

@@ -11,6 +11,9 @@ public sealed class ScanResult
     /// <summary>Every directory (relative), so empty folders are recreated too.</summary>
     public List<string> Directories { get; } = [];
     public List<SkippedEntry> Skipped { get; } = [];
+
+    /// <summary>Files left out on purpose by the user (not errors).</summary>
+    public int ExcludedCount { get; set; }
     public long TotalBytes => Files.Sum(f => f.Length);
 }
 

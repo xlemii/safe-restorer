@@ -15,6 +15,9 @@ public sealed class BackupOptions
     /// <summary>Also write a Notepad-readable list of every installed program (read-only, nothing is removed).</summary>
     public bool ExportProgramList { get; init; }
     public ProgramListLabels ProgramListLabels { get; init; } = ProgramListLabels.English;
+
+    /// <summary>Full paths of files the user unticked in the preview; they are not copied.</summary>
+    public IReadOnlySet<string> ExcludedFiles { get; init; } = new HashSet<string>();
 }
 
 public sealed record PlannedFolder(string Path, ScanResult Scan, KnownFolderId? KnownFolder, string RelativePath);
@@ -132,6 +135,7 @@ public sealed class BackupEngine(
             var scan = cachedScans is not null && cachedScans.TryGetValue(path, out var cached)
                 ? cached
                 : FileScanner.Scan(path, ct);
+            scan = WithoutExcluded(scan, options.ExcludedFiles);
             planned.Add(new(path, scan, match?.Id, match?.RelativePath ?? ""));
         }
 
@@ -153,6 +157,21 @@ public sealed class BackupEngine(
 
         return new BackupPlan { Options = options, Folders = planned, FreeBytes = free, FileSystem = fs };
     }, ct);
+
+    /// <summary>Copy of the scan without the files the user unticked (the original stays untouched).</summary>
+    internal static ScanResult WithoutExcluded(ScanResult scan, IReadOnlySet<string> excluded)
+    {
+        if (excluded.Count == 0) return scan;
+        var filtered = new ScanResult { Root = scan.Root, ExcludedCount = 0 };
+        filtered.Directories.AddRange(scan.Directories);
+        filtered.Skipped.AddRange(scan.Skipped);
+        foreach (var file in scan.Files)
+        {
+            if (excluded.Contains(file.FullPath)) filtered.ExcludedCount++;
+            else filtered.Files.Add(file);
+        }
+        return filtered;
+    }
 
     public async Task<BackupResult> RunAsync(BackupPlan plan, IProgress<CopyProgress>? progress = null,
         CancellationToken ct = default)
@@ -181,6 +200,7 @@ public sealed class BackupEngine(
                 RelativePath = folder.RelativePath,
                 StoredPath = Path.Combine(DataFolderName, $"{id}_{PathUtil.SafeName(name)}"),
                 Skipped = [.. folder.Scan.Skipped],
+                ExcludedCount = folder.Scan.ExcludedCount,
             });
         }
         ManifestSerializer.Save(manifest, backupDir);
