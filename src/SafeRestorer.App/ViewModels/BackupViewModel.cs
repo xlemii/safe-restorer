@@ -97,6 +97,7 @@ public sealed class QuickFolderVm(KnownFolderId id) : ObservableObject
 public sealed class BackupViewModel : ObservableObject
 {
     private readonly IKnownFolderProvider _knownFolders = new WindowsKnownFolderProvider();
+    private readonly AppSettings _settings;
     private DriveRowVm? _selectedDrive;
     private string _name = "";
     private bool _exportApps = true;
@@ -108,8 +109,10 @@ public sealed class BackupViewModel : ObservableObject
     private BackupResult? _result;
     private (bool Done, string? Error)? _selfCopy;
 
-    public BackupViewModel()
+    public BackupViewModel(AppSettings settings)
     {
+        _settings = settings;
+        UseLastCommand = new AsyncCommand(UseLastSelectionAsync);
         Folders.CollectionChanged += (_, _) => Revalidate();
         AddFolderCommand = new RelayCommand(AddFolders);
         QuickAddCommand = new RelayCommand(p => { if (p is QuickFolderVm q && _knownFolders.GetPath(q.Id) is { } path) AddFolder(path); });
@@ -142,6 +145,7 @@ public sealed class BackupViewModel : ObservableObject
     ];
 
     public ICommand AddFolderCommand { get; }
+    public ICommand UseLastCommand { get; }
     public ICommand QuickAddCommand { get; }
     public ICommand RemoveFolderCommand { get; }
     public ICommand RefreshDrivesCommand { get; }
@@ -208,6 +212,39 @@ public sealed class BackupViewModel : ObservableObject
         };
         Folders.Add(row);
         _ = ScanAsync(row);
+    }
+
+    /// <summary>
+    /// Adds the folders of the last backup: first those remembered on this computer, otherwise (e.g. right after
+    /// a clean install) the ones from the newest backup found on a drive, mapped to this system's paths.
+    /// </summary>
+    private async Task UseLastSelectionAsync()
+    {
+        var candidates = _settings.LastFolders.ToList();
+        if (candidates.Count == 0)
+        {
+            var latest = (await Task.Run(BackupLocator.FindOnAllDrives)).FirstOrDefault();
+            if (latest is not null)
+            {
+                var resolver = new PathResolver(_knownFolders, new RealFileSystemProbe(), Path.GetPathRoot(latest.Directory));
+                candidates = latest.Manifest.Items
+                    .Select(i => resolver.Resolve(i))
+                    .Where(t => t.Status is TargetStatus.KnownFolder or TargetStatus.SamePath && t.TargetPath is not null)
+                    .Select(t => t.TargetPath!)
+                    .ToList();
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            Dialogs.Info(Loc.Instance["B_NoLast"]);
+            return;
+        }
+
+        var missing = candidates.Where(c => !Directory.Exists(c)).ToList();
+        foreach (var path in candidates.Except(missing)) AddFolder(path);
+        if (missing.Count > 0)
+            Dialogs.Info(Loc.Instance.Format("B_LastMissing", string.Join("\n", missing)));
     }
 
     private static async Task ScanAsync(FolderRowVm row)
@@ -359,6 +396,11 @@ public sealed class BackupViewModel : ObservableObject
         }
 
         WriteReadme(destination);
+        if (!_result.Cancelled)
+        {
+            _settings.LastFolders = Folders.Select(f => f.Path).ToList();
+            _settings.Save();
+        }
         _selfCopy = CopySelf && CanCopySelf && !_result.Cancelled ? TryCopySelf(destination) : null;
 
         BuildResult();

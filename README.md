@@ -35,6 +35,8 @@ that for you.
   you pick the folder.
 - **Multiple folders, multiple backups.** Back up as many folders as you like. Every backup gets its own
   dated folder on the drive, and you choose which one to restore.
+- **Same as last time.** One click re-selects the folders of your last backup. Right after a clean install it
+  reads them from the backup on the drive and maps them to the new paths.
 - **Plain files.** Backups are ordinary folders on the USB drive, readable without the app. A
   `manifest.json` next to them stores where each folder came from.
 - **List of all installed programs for Notepad.** Saves `installed-programs.txt` with every program from

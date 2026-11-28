@@ -26,6 +26,13 @@
                                         <TextBlock Text="{l:T B_AddFolder}" Margin="8,0,0,0" />
                                     </StackPanel>
                                 </Button>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Command="{Binding UseLastCommand}"
+                                        Padding="12,8" Margin="0,0,8,0" ToolTip="{l:T B_UseLastTip}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE81C;" FontSize="12" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        <TextBlock Text="{l:T B_UseLast}" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                </Button>
                                 <StackPanel Orientation="Horizontal">
                                     <Border Style="{StaticResource StepNumber}">
                                         <TextBlock Text="1" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />

@@ -20,7 +20,7 @@ internal static class DebugSnapshot
     public static async Task RunAsync(string outDir, string source, string destination)
     {
         Directory.CreateDirectory(outDir);
-        var settings = new AppSettings { Language = "pl", Theme = "dark" };
+        var settings = new AppSettings { Language = "pl", Theme = "dark", Persist = false };
         var vm = new MainViewModel(settings);
         var window = new MainWindow { DataContext = vm, Width = 1180, Height = 900, Left = -5000, Top = 0, ShowActivated = false };
         Application.Current.MainWindow = window;
@@ -44,6 +44,13 @@ internal static class DebugSnapshot
         await WaitUntil(() => vm.Backup.IsDone, 60);
         await Save(window, outDir, "4-backup-done");
 
+        vm.Backup.NewBackupCommand.Execute(null);
+        foreach (var row in vm.Backup.Folders.ToList()) vm.Backup.RemoveFolderCommand.Execute(row);
+        vm.Backup.UseLastCommand.Execute(null);
+        await WaitUntil(() => vm.Backup.Folders.Count > 0 && !vm.Backup.IsScanning);
+        await Save(window, outDir, "4b-use-last");
+        var useLast = string.Join(";", vm.Backup.Folders.Select(f => f.Path));
+
         vm.IsRestorePage = true;
         await WaitUntil(() => !vm.Restore.IsSearching);
         vm.Restore.OpenLocation(destination);
@@ -54,7 +61,7 @@ internal static class DebugSnapshot
         await Save(window, outDir, "6-restore-done");
 
         File.WriteAllText(Path.Combine(outDir, "result.txt"),
-            $"backup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
+            $"useLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
         Application.Current.Shutdown();
     }
 

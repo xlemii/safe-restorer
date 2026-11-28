@@ -13,13 +13,14 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel(AppSettings settings)
     {
         _settings = settings;
+        Backup = new BackupViewModel(settings);
         OpenRepositoryCommand = new RelayCommand(() => Dialogs.OpenUrl(AppInfo.RepositoryUrl));
 
         // Started from a drive that already holds backups? Then the user most likely wants to restore.
         if (StartedNextToBackups()) IsRestorePage = true;
     }
 
-    public BackupViewModel Backup { get; } = new();
+    public BackupViewModel Backup { get; }
     public RestoreViewModel Restore { get; } = new();
     public ICommand OpenRepositoryCommand { get; }
     public string VersionText => "v" + AppInfo.Version;

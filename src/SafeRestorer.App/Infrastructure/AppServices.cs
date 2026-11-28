@@ -14,6 +14,12 @@ public sealed class AppSettings
     /// <summary>"system", "light" or "dark".</summary>
     public string Theme { get; set; } = "system";
 
+    /// <summary>Folders chosen in the last finished backup (for the "Same as last backup" button).</summary>
+    public List<string> LastFolders { get; set; } = [];
+
+    /// <summary>False for throwaway settings (debug snapshot) that must never overwrite the user's file.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool Persist { get; set; } = true;
+
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SafeRestorer", "settings.json");
 
@@ -32,6 +38,7 @@ public sealed class AppSettings
 
     public void Save()
     {
+        if (!Persist) return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);

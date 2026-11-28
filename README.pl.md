@@ -34,6 +34,8 @@ programy portable. Po instalacji trzeba pamiętać, gdzie co było. Safe Restore
   sam wskazujesz folder.
 - **Wiele folderów, wiele kopii.** Zapiszesz dowolnie dużo folderów. Każda kopia ma na pendrive własny
   folder z datą, a przy wczytywaniu wybierasz, której użyć.
+- **Jak w ostatniej kopii.** Jedno kliknięcie zaznacza foldery z poprzedniej kopii. Zaraz po formacie odczytuje
+  je z kopii na pendrive i przelicza na nowe ścieżki.
 - **Zwykłe pliki.** Kopie to zwykłe foldery na pendrive, czytelne bez programu. Obok leży `manifest.json`
   z informacją, skąd pochodzi każdy folder.
 - **Lista wszystkich programów do Notatnika.** Zapisuje `zainstalowane-programy.txt` ze wszystkimi programami
