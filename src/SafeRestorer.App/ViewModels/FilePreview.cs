@@ -15,6 +15,7 @@ namespace SafeRestorer.App.ViewModels;
 public sealed class FilePreviewVm : ObservableObject
 {
     public const int MaxFilesPerFolder = 1000;
+    public const int LargestCount = 200;
 
     private readonly Dictionary<ScannedFile, FileRowVm> _fileRows = [];
     private ScanResult? _scan;
@@ -24,6 +25,7 @@ public sealed class FilePreviewVm : ObservableObject
     private string _formatSummary = "";
     private int _version;
     private bool _skipJunk;
+    private bool _showLargest;
 
     public FilePreviewVm(string rootPath)
     {
@@ -83,6 +85,13 @@ public sealed class FilePreviewVm : ObservableObject
             Rebuild();
             RaiseSelection(notify: true);
         }
+    }
+
+    /// <summary>Flat list of the biggest files instead of the folder tree.</summary>
+    public bool ShowLargest
+    {
+        get => _showLargest;
+        set { if (Set(ref _showLargest, value)) RefreshRows(); }
     }
 
     public int JunkCount => SkipJunk && Scan is not null ? Scan.Files.Count(f => JunkFilter.IsJunk(f.RelativePath)) : 0;
@@ -158,8 +167,7 @@ public sealed class FilePreviewVm : ObservableObject
             _tree.Recalculate(Excluded);
             FormatSummary = summary;
             Raise(nameof(Tree));
-            Nodes.Clear();
-            foreach (var row in RowsUnder(_tree)) Nodes.Add(row);
+            RefreshRows();
         }
         finally
         {
@@ -199,12 +207,28 @@ public sealed class FilePreviewVm : ObservableObject
         return rows;
     }
 
-    private FileRowVm RowFor(ScannedFile file, int depth)
+    private FileRowVm RowFor(ScannedFile file, int depth, bool showPath = false)
     {
         if (!_fileRows.TryGetValue(file, out var row))
             _fileRows[file] = row = new FileRowVm(file, !Excluded.Contains(file.FullPath), OnFileToggled);
         row.Depth = depth;
+        row.ShowPath = showPath;
         return row;
+    }
+
+    /// <summary>Fills the visible rows for the current view: the folder tree or the biggest files.</summary>
+    private void RefreshRows()
+    {
+        Nodes.Clear();
+        if (ShowLargest)
+        {
+            foreach (var file in AllFiles.OrderByDescending(f => f.Length).Take(LargestCount))
+                Nodes.Add(RowFor(file, 0, showPath: true));
+        }
+        else if (_tree is not null)
+        {
+            foreach (var row in RowsUnder(_tree)) Nodes.Add(row);
+        }
     }
 
     internal void OnFolderExpandedChanged(FolderNodeVm folder)
@@ -370,6 +394,16 @@ public sealed class FileRowVm(ScannedFile file, bool included, Action<FileRowVm>
 
     public string FullPath => File.FullPath;
     public string Name => System.IO.Path.GetFileName(File.RelativePath);
+
+    /// <summary>In the "largest files" list the subfolder is shown too.</summary>
+    public bool ShowPath
+    {
+        get => _showPath;
+        set { if (Set(ref _showPath, value)) Raise(nameof(DisplayName)); }
+    }
+
+    private bool _showPath;
+    public string DisplayName => ShowPath ? File.RelativePath : Name;
     public string RelativePath => File.RelativePath;
     public string Format => FormatOf(File.RelativePath);
     public string SizeText => PathUtil.FormatBytes(File.Length);

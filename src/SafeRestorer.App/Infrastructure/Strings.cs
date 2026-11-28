@@ -54,6 +54,8 @@ internal static class Strings
         ("B_SkipJunk", "Skip junk files"),
         ("B_SkipJunkHelp", "node_modules, __pycache__, Thumbs.db, desktop.ini, Office lock files (~$…), .tmp files and unfinished downloads. They can be recreated, so there is no need to copy them."),
         ("B_PreviewLoading", "Loading files…"),
+        ("B_Largest", "Largest files"),
+        ("B_LargestTip", "Show the 200 biggest files instead of the folder tree"),
         ("B_FolderTip", "Double-click to expand. Untick to skip the whole folder."),
         ("B_OpenFileTip", "Double-click to open. Untick to skip this file."),
         ("B_ExcludedFmt", "(unticked: {0:N0})"),

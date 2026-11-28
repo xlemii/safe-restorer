@@ -63,6 +63,11 @@ internal static class DebugSnapshot
         var thumbCheck = $"png={png?.HasThumbnail} info={png?.PreviewInfo} brokenJpgThumb={images.Where(i => i.Name.EndsWith(".jpg")).Any(i => i.HasThumbnail)}";
         await Save(window, outDir, "1d2-thumbnails");
 
+        row.ShowLargest = true;
+        await Save(window, outDir, "1d3-largest");
+        var largestCheck = string.Join(",", row.Nodes.OfType<FileRowVm>().Take(3).Select(f => f.DisplayName));
+        row.ShowLargest = false;
+
         var readme = row.Nodes.OfType<FileRowVm>().First(f => f.Name == "readme.txt");
         readme.IsIncluded = false;
         await Save(window, outDir, "1e-partial-folder");
@@ -110,7 +115,7 @@ internal static class DebugSnapshot
         await Save(window, outDir, "6-restore-done");
 
         File.WriteAllText(Path.Combine(outDir, "result.txt"),
-            $"junk: {junkCheck}\nthumbs: {thumbCheck}\ntree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
+            $"largest: {largestCheck}\njunk: {junkCheck}\nthumbs: {thumbCheck}\ntree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
         Application.Current.Shutdown();
     }
 
