@@ -1,0 +1,80 @@
+using System.Collections.ObjectModel;
+using SafeRestorer.App.Infrastructure;
+using SafeRestorer.Core;
+
+namespace SafeRestorer.App.ViewModels;
+
+public enum PageState
+{
+    Edit,
+    Running,
+    Done,
+}
+
+/// <summary>Live progress of a copy operation, formatted for the UI.</summary>
+public sealed class ProgressVm : ObservableObject
+{
+    private CopyProgress? _last;
+    private string _title = "";
+
+    public string Title { get => _title; set => Set(ref _title, value); }
+    public double Percent => (_last?.Fraction ?? 0) * 100;
+    public string PercentText => $"{Math.Floor(Percent):0}%";
+
+    public string Stats => _last is null ? "" :
+        Loc.Instance.Format("P_Stats", PathUtil.FormatBytes(_last.CopiedBytes), PathUtil.FormatBytes(_last.TotalBytes),
+            PathUtil.FormatBytes((long)_last.BytesPerSecond)) + " · " +
+        Loc.Instance.Format("P_Files", Math.Min(_last.ProcessedFiles + 1, Math.Max(_last.TotalFiles, 1)), _last.TotalFiles);
+
+    public string Current => _last is null ? "" :
+        _last.CurrentItem == "winget" ? Loc.Instance["P_Winget"] :
+        string.IsNullOrEmpty(_last.CurrentFile) ? _last.CurrentItem : $"{_last.CurrentItem} › {_last.CurrentFile}";
+
+    public void Update(CopyProgress progress)
+    {
+        _last = progress;
+        RaiseAll();
+    }
+
+    public void Reset(string title)
+    {
+        _last = null;
+        Title = title;
+        RaiseAll();
+    }
+}
+
+/// <summary>One line in a result list (skipped file, error, restored folder…).</summary>
+public sealed record ResultLine(string Primary, string Secondary);
+
+public static class Reasons
+{
+    public static string Localize(string reason) => reason switch
+    {
+        FileScanner.ReasonLink => Loc.Instance["Skip_link"],
+        BackupEngine.ReasonFat32 => Loc.Instance["Skip_fat32"],
+        _ when reason.StartsWith(FileScanner.ReasonAccess, StringComparison.Ordinal) => Loc.Instance["Skip_access"],
+        _ => reason,
+    };
+
+    public static ObservableCollection<ResultLine> ToLines(IEnumerable<SkippedEntry> entries, int max = 500) =>
+        new(entries.Take(max).Select(e => new ResultLine(e.Path, Localize(e.Reason))));
+}
+
+public static class KnownFolderNames
+{
+    public static string Name(KnownFolderId id) => Loc.Instance["KF_" + id];
+
+    public static string Glyph(KnownFolderId? id) => id switch
+    {
+        KnownFolderId.Desktop => "",
+        KnownFolderId.Documents => "",
+        KnownFolderId.Downloads => "",
+        KnownFolderId.Pictures => "",
+        KnownFolderId.Music => "",
+        KnownFolderId.Videos => "",
+        KnownFolderId.ProgramFiles or KnownFolderId.ProgramFilesX86 => "",
+        KnownFolderId.UserProfile => "",
+        _ => "",
+    };
+}

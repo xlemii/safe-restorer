@@ -1,0 +1,17 @@
+﻿<Application x:Class="SafeRestorer.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SafeRestorer.App.Infrastructure"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Index 0 is the colour palette; ThemeManager swaps it at runtime. -->
+                <ResourceDictionary Source="Themes/Dark.xaml" />
+                <ResourceDictionary Source="Themes/Styles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <l:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis" />
+            <l:NotEmptyToVisibilityConverter x:Key="NotEmptyToVis" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,22 @@
+# Build output
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+TestResults/
+
+# Secrets / local config (never commit)
+.env
+.env.*
+!.env.example
+*.pfx
+*.snk
+
+# Local test data and backups created while developing
+/sandbox/
+SafeRestorer/backups/

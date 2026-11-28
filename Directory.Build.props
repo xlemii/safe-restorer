@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>1.0.0</Version>
+    <Authors>xlemii</Authors>
+    <Product>Safe Restorer</Product>
+    <Copyright>Copyright (c) 2026 xlemii</Copyright>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <RepositoryUrl>https://github.com/xlemii/safe-restorer</RepositoryUrl>
+  </PropertyGroup>
+</Project>

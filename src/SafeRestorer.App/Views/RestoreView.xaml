@@ -1,0 +1,365 @@
+<UserControl x:Class="SafeRestorer.App.Views.RestoreView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:SafeRestorer.App.Infrastructure"
+             xmlns:v="clr-namespace:SafeRestorer.App.Views"
+             xmlns:core="clr-namespace:SafeRestorer.Core;assembly=SafeRestorer.Core">
+    <UserControl.Resources>
+        <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- ============ EDIT ============ -->
+        <Grid Visibility="{Binding IsEdit, Converter={StaticResource BoolToVis}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="40,34,40,24" MaxWidth="980">
+                    <TextBlock Text="{l:T RS_Title}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{l:T RS_Subtitle}" Style="{StaticResource Muted}" FontSize="14" Margin="0,6,0,24" MaxWidth="720" HorizontalAlignment="Left" />
+
+                    <!-- Step 1: choose a backup -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Style="{StaticResource GhostButton}" Command="{Binding SearchCommand}" Padding="12,8">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE721;" FontSize="12" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                            <TextBlock Text="{l:T RS_Search}" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding PickFolderCommand}" Margin="8,0,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="12" />
+                                            <TextBlock Text="{l:T RS_PickFolder}" Margin="8,0,0,0" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Style="{StaticResource StepNumber}">
+                                        <TextBlock Text="1" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{l:T RS_Step1}" Style="{StaticResource CardTitle}" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <TextBlock Text="{l:T RS_Searching}" Style="{StaticResource Muted}" Margin="0,16,0,0"
+                                       Visibility="{Binding IsSearching, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Text="{l:T RS_NoBackups}" Style="{StaticResource Muted}" Margin="0,16,0,0"
+                                       Visibility="{Binding ShowNoBackups, Converter={StaticResource BoolToVis}}" />
+
+                            <ListBox Style="{StaticResource CardList}" ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}"
+                                     Margin="0,16,0,0" HorizontalContentAlignment="Stretch">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource CardListItem}">
+                                        <Setter Property="Margin" Value="0,0,0,8" />
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8F1;" FontSize="22" Foreground="{DynamicResource AccentBrush}" Margin="0,0,14,0" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Meta}" Style="{StaticResource Muted}" FontSize="12" />
+                                                <TextBlock Text="{Binding Location}" Style="{StaticResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                            </StackPanel>
+                                            <Border Grid.Column="2" Style="{StaticResource Badge}" Background="{DynamicResource WarningSoftBrush}"
+                                                    Visibility="{Binding IsIncomplete, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="{l:T RS_Incomplete}" FontSize="12" Foreground="{DynamicResource WarningBrush}" />
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Border Style="{StaticResource Notice}" Visibility="{Binding SelectedBackup.IsIncomplete, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{DynamicResource WarningBrush}" VerticalAlignment="Top" Margin="0,1,10,0" />
+                                    <TextBlock Text="{l:T RS_IncompleteWarn}" TextWrapping="Wrap" FontSize="13" />
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Step 2: targets -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding HasBackup, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                <Border Style="{StaticResource StepNumber}">
+                                    <TextBlock Text="2" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="{l:T RS_Step2}" Style="{StaticResource CardTitle}" />
+                            </StackPanel>
+
+                            <ItemsControl ItemsSource="{Binding Items}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="Row" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,0,0,8"
+                                                BorderThickness="1.5" BorderBrush="Transparent">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,9,12,0" />
+                                                <Border Grid.Column="1" Width="38" Height="38" CornerRadius="9" Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Top">
+                                                    <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
+                                                </Border>
+                                                <StackPanel Grid.Column="2" Margin="12,0,12,0">
+                                                    <TextBlock>
+                                                        <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
+                                                        <Run Text="  " />
+                                                        <Run Text="{Binding SizeText, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}" FontSize="12" />
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding WasText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Item.OriginalPath}" />
+                                                    <DockPanel Margin="0,4,0,0">
+                                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE72A;" FontSize="11" Margin="0,0,6,0" Foreground="{DynamicResource MutedBrush}" />
+                                                        <TextBlock x:Name="Target" Text="{Binding TargetText}" FontSize="13" TextWrapping="Wrap" />
+                                                    </DockPanel>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                    <Border x:Name="Badge" Style="{StaticResource Badge}" HorizontalAlignment="Right" Background="{DynamicResource SuccessSoftBrush}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock x:Name="BadgeIcon" Style="{StaticResource Icon}" Text="&#xE73E;" FontSize="11" Foreground="{DynamicResource SuccessBrush}" />
+                                                            <TextBlock x:Name="BadgeText" Text="{Binding StatusText}" FontSize="12" Margin="6,0,0,0" Foreground="{DynamicResource SuccessBrush}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                                                        <Button Style="{StaticResource PrimaryButton}" Padding="12,6" FontSize="13" Command="{Binding ConfirmCommand}"
+                                                                Content="{l:T RS_Confirm}" Visibility="{Binding CanConfirm, Converter={StaticResource BoolToVis}}" />
+                                                        <Button Style="{StaticResource SmallButton}" Command="{Binding ChangeCommand}" Content="{l:T RS_Change}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static core:TargetStatus.Similar}">
+                                                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                <Setter TargetName="BadgeIcon" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                <Setter TargetName="BadgeIcon" Property="Text" Value="&#xE7BA;" />
+                                                <Setter TargetName="BadgeText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static core:TargetStatus.NeedsChoice}">
+                                                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                                <Setter TargetName="BadgeIcon" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                <Setter TargetName="BadgeIcon" Property="Text" Value="&#xE8B7;" />
+                                                <Setter TargetName="BadgeText" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                                <Setter TargetName="Target" Property="Foreground" Value="{DynamicResource MutedBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Status}" Value="{x:Static core:TargetStatus.Manual}">
+                                                <Setter TargetName="Badge" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                                                <Setter TargetName="BadgeIcon" Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                                <Setter TargetName="BadgeIcon" Property="Text" Value="&#xE70F;" />
+                                                <Setter TargetName="BadgeText" Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="False">
+                                                <Setter TargetName="Row" Property="Opacity" Value="0.5" />
+                                                <Setter TargetName="Row" Property="BorderBrush" Value="Transparent" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Step 3: conflicts -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding HasBackup, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                <Border Style="{StaticResource StepNumber}">
+                                    <TextBlock Text="3" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="{l:T RS_Step3}" Style="{StaticResource CardTitle}" />
+                            </StackPanel>
+                            <RadioButton GroupName="policy" Style="{StaticResource OptionRadio}" IsChecked="{Binding IsKeepBoth}">
+                                <TextBlock Text="{l:T RS_PolicyKeepBoth}" TextWrapping="Wrap" />
+                            </RadioButton>
+                            <RadioButton GroupName="policy" Style="{StaticResource OptionRadio}" IsChecked="{Binding IsOverwrite}">
+                                <TextBlock Text="{l:T RS_PolicyOverwrite}" TextWrapping="Wrap" />
+                            </RadioButton>
+                            <RadioButton GroupName="policy" Style="{StaticResource OptionRadio}" IsChecked="{Binding IsSkipExisting}" Margin="0">
+                                <TextBlock Text="{l:T RS_PolicySkip}" TextWrapping="Wrap" />
+                            </RadioButton>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Programs -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding HasPrograms, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Style="{StaticResource GhostButton}" Padding="10,6" FontSize="13" Command="{Binding SelectAllProgramsCommand}" Content="{l:T RS_SelectAll}" />
+                                    <Button Style="{StaticResource GhostButton}" Padding="10,6" FontSize="13" Command="{Binding SelectNoProgramsCommand}" Content="{l:T RS_SelectNone}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource SuccessSoftBrush}" Margin="0,0,10,0">
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE71D;" FontSize="12" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{Binding ProgramsHeader}" Style="{StaticResource CardTitle}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <TextBlock Text="{l:T RS_ProgramsHelp}" Style="{StaticResource Muted}" Margin="0,8,0,14" />
+                            <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,12,4,4" MaxHeight="240">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding Programs}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding IsSelected}" Content="{Binding Id}" FontSize="13" Width="230" Margin="0,0,8,8" ToolTip="{Binding Id}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                            <Button Style="{StaticResource SecondaryButton}" Command="{Binding InstallProgramsCommand}" HorizontalAlignment="Left" Margin="0,14,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE896;" FontSize="13" />
+                                    <TextBlock Text="{l:T RS_Install}" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Action bar -->
+            <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="40,14"
+                    Visibility="{Binding HasBackup, Converter={StaticResource BoolToVis}}">
+                <DockPanel MaxWidth="980">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding StartCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE777;" Foreground="{DynamicResource OnAccentBrush}" FontSize="14" />
+                            <TextBlock Text="{l:T RS_Start}" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding BlockReason}" FontSize="12" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding BlockReason, Converter={StaticResource NotEmptyToVis}}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ============ RUNNING ============ -->
+        <v:ProgressPanel Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}" />
+
+        <!-- ============ DONE ============ -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsDone, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource Card}" MaxWidth="780" Padding="32" Margin="40" VerticalAlignment="Center">
+                <StackPanel>
+                    <Border Width="56" Height="56" CornerRadius="28" HorizontalAlignment="Left">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ResultSuccess}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock HorizontalAlignment="Center" FontSize="24">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                                    <Setter Property="Text" Value="&#xE7BA;" />
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ResultSuccess}" Value="True">
+                                            <Setter Property="Text" Value="&#xE73E;" />
+                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+                    <TextBlock Text="{Binding ResultTitle}" Style="{StaticResource PageTitle}" Margin="0,16,0,8" />
+                    <TextBlock Text="{Binding ResultStats}" Style="{StaticResource Muted}" Margin="0,0,0,16" />
+
+                    <ItemsControl ItemsSource="{Binding RestoredTargets}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="10,4" FontSize="13"
+                                                Command="{Binding DataContext.OpenPathCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Secondary}" Content="{l:T R_OpenTarget}" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Primary}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Secondary}" Style="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Style="{StaticResource Notice}" Background="{DynamicResource DangerSoftBrush}"
+                            Visibility="{Binding NeedsAdmin, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Padding="12,6" FontSize="13"
+                                    Command="{Binding RestartAdminCommand}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xEA18;" FontSize="12" />
+                                    <TextBlock Text="{l:T R_RestartAdmin}" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <TextBlock Text="{l:T R_NeedsAdmin}" TextWrapping="Wrap" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        </DockPanel>
+                    </Border>
+
+                    <Expander Margin="0,12,0,0" Visibility="{Binding HasErrors, Converter={StaticResource BoolToVis}}">
+                        <Expander.Header>
+                            <TextBlock Text="{Binding ErrorsHeader}" Foreground="{DynamicResource DangerBrush}" />
+                        </Expander.Header>
+                        <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="12" MaxHeight="260">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding ErrorLines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,6">
+                                                <TextBlock Text="{Binding Primary}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Secondary}" Style="{StaticResource Muted}" FontSize="11" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+                    </Expander>
+
+                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" HorizontalAlignment="Left" Margin="0,24,0,0" Padding="18,11">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" FontSize="12" />
+                            <TextBlock Text="{l:T R_Back}" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

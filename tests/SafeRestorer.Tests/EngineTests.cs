@@ -1,0 +1,167 @@
+using SafeRestorer.Core;
+
+namespace SafeRestorer.Tests;
+
+public class EngineTests
+{
+    private static readonly DateTime OldTime = new(2020, 5, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    /// <summary>Old PC with a Desktop folder and a folder on D:, backed up to a "pendrive" folder.</summary>
+    private static async Task<(BackupResult Result, string Desktop, string Games)> MakeBackup(TempDir tmp)
+    {
+        var desktop = tmp.Sub("old", "Users", "Old", "Desktop");
+        var games = tmp.Sub("old", "D", "Games");
+        TempDir.WriteFile(Path.Combine(desktop, "Projects", "readme.txt"), "hello", OldTime);
+        TempDir.WriteFile(Path.Combine(desktop, "Projects", "src", "main.cs"), "code", OldTime);
+        Directory.CreateDirectory(Path.Combine(desktop, "Projects", "empty"));
+        TempDir.WriteFile(Path.Combine(games, "game.exe"), new string('x', 3000), OldTime);
+
+        var engine = new BackupEngine(new FakeKnownFolders(new() { [KnownFolderId.Desktop] = desktop }));
+        var plan = await engine.PlanAsync(new BackupOptions
+        {
+            Folders = [Path.Combine(desktop, "Projects"), games],
+            DestinationRoot = tmp.Sub("usb"),
+            Name = "Test",
+        });
+        return (await engine.RunAsync(plan), desktop, games);
+    }
+
+    [Fact]
+    public async Task Backup_writes_data_and_manifest()
+    {
+        using var tmp = new TempDir();
+        var (result, _, _) = await MakeBackup(tmp);
+
+        Assert.False(result.Cancelled);
+        Assert.True(result.Manifest.Completed);
+        Assert.StartsWith(Path.Combine(tmp.Path, "usb", "SafeRestorer", "backups"), result.BackupDirectory);
+
+        var loaded = ManifestSerializer.Load(Path.Combine(result.BackupDirectory, BackupManifest.FileName));
+        Assert.Equal(2, loaded.Items.Count);
+        Assert.Equal(KnownFolderId.Desktop, loaded.Items[0].KnownFolder);
+        Assert.Equal("Projects", loaded.Items[0].RelativePath);
+        Assert.Null(loaded.Items[1].KnownFolder);
+        Assert.Equal(2, loaded.Items[0].FileCount);
+        Assert.True(Directory.Exists(Path.Combine(result.BackupDirectory, loaded.Items[0].StoredPath, "empty")));
+        Assert.Equal("hello", File.ReadAllText(Path.Combine(result.BackupDirectory, loaded.Items[0].StoredPath, "readme.txt")));
+    }
+
+    [Fact]
+    public async Task Locator_finds_backup_from_drive_root()
+    {
+        using var tmp = new TempDir();
+        var (result, _, _) = await MakeBackup(tmp);
+        var found = BackupLocator.Find(Path.Combine(tmp.Path, "usb"));
+        Assert.Single(found);
+        Assert.Equal(result.Manifest.Id, found[0].Manifest.Id);
+    }
+
+    [Fact]
+    public async Task Restore_round_trip_keeps_content_and_dates()
+    {
+        using var tmp = new TempDir();
+        var (backup, _, _) = await MakeBackup(tmp);
+        var newDesktop = tmp.Sub("new", "Users", "New", "Desktop");
+
+        var resolver = new PathResolver(new FakeKnownFolders(new() { [KnownFolderId.Desktop] = newDesktop }),
+            new FakeFileSystem([], []));
+        var item = backup.Manifest.Items[0];
+        var target = resolver.Resolve(item);
+        Assert.Equal(Path.Combine(newDesktop, "Projects"), target.TargetPath);
+
+        var result = await new RestoreEngine().RunAsync(backup.BackupDirectory, [new RestoreJob(item, target.TargetPath!)],
+            ConflictPolicy.KeepBoth, "restored");
+
+        Assert.Equal(2, result.Copied);
+        Assert.Empty(result.Errors);
+        var restored = Path.Combine(newDesktop, "Projects", "src", "main.cs");
+        Assert.Equal("code", File.ReadAllText(restored));
+        Assert.Equal(OldTime, File.GetLastWriteTimeUtc(restored));
+        Assert.True(Directory.Exists(Path.Combine(newDesktop, "Projects", "empty")));
+    }
+
+    [Theory]
+    [InlineData(ConflictPolicy.KeepBoth, "mine", "hello")]
+    [InlineData(ConflictPolicy.Overwrite, "hello", null)]
+    [InlineData(ConflictPolicy.SkipExisting, "mine", null)]
+    public async Task Conflict_policies(ConflictPolicy policy, string expectedOriginal, string? expectedRenamed)
+    {
+        using var tmp = new TempDir();
+        var (backup, _, _) = await MakeBackup(tmp);
+        var target = tmp.Sub("target");
+        TempDir.WriteFile(Path.Combine(target, "readme.txt"), "mine"); // different file, newer date
+        File.Copy(Path.Combine(backup.BackupDirectory, backup.Manifest.Items[0].StoredPath, "src", "main.cs"),
+            Path.Combine(tmp.Sub("target", "src"), "main.cs")); // identical file
+
+        var result = await new RestoreEngine().RunAsync(backup.BackupDirectory,
+            [new RestoreJob(backup.Manifest.Items[0], target)], policy, "restored");
+
+        Assert.Equal(1, result.Identical);
+        Assert.Equal(expectedOriginal, File.ReadAllText(Path.Combine(target, "readme.txt")));
+        var renamed = Path.Combine(target, "readme (restored).txt");
+        if (expectedRenamed is null) Assert.False(File.Exists(renamed));
+        else Assert.Equal(expectedRenamed, File.ReadAllText(renamed));
+    }
+
+    [Fact]
+    public void UniqueName_counts_up()
+    {
+        using var tmp = new TempDir();
+        var file = TempDir.WriteFile(Path.Combine(tmp.Path, "a.txt"), "1");
+        TempDir.WriteFile(Path.Combine(tmp.Path, "a (restored).txt"), "2");
+        Assert.Equal(Path.Combine(tmp.Path, "a (restored 2).txt"), RestoreEngine.UniqueName(file, "restored"));
+    }
+
+    [Fact]
+    public async Task Cancelled_backup_is_marked_incomplete()
+    {
+        using var tmp = new TempDir();
+        var src = tmp.Sub("src");
+        TempDir.WriteFile(Path.Combine(src, "a.txt"), "a");
+        var engine = new BackupEngine(new FakeKnownFolders([]));
+        var plan = await engine.PlanAsync(new BackupOptions { Folders = [src], DestinationRoot = tmp.Sub("usb") });
+
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        var result = await engine.RunAsync(plan, ct: cts.Token);
+
+        Assert.True(result.Cancelled);
+        var loaded = ManifestSerializer.Load(Path.Combine(result.BackupDirectory, BackupManifest.FileName));
+        Assert.False(loaded.Completed);
+    }
+
+    [Fact]
+    public void Validate_detects_overlap_and_destination_inside_source()
+    {
+        using var tmp = new TempDir();
+        var a = tmp.Sub("a");
+        var ab = tmp.Sub("a", "b");
+        var problems = BackupEngine.Validate([a, ab], ab);
+        Assert.Contains(problems, p => p.Kind == ValidationProblemKind.Overlapping && p.Path == ab);
+        Assert.Contains(problems, p => p.Kind == ValidationProblemKind.DestinationInsideFolder && p.Path == a);
+    }
+
+    [Fact]
+    public void Validate_accepts_good_selection()
+    {
+        using var tmp = new TempDir();
+        Assert.Empty(BackupEngine.Validate([tmp.Sub("a"), tmp.Sub("b")], tmp.Sub("usb")));
+    }
+
+    [Fact]
+    public void Winget_filter_keeps_only_selected_packages()
+    {
+        using var tmp = new TempDir();
+        var file = TempDir.WriteFile(Path.Combine(tmp.Path, "w.json"), """
+            {"Sources":[{"Packages":[{"PackageIdentifier":"Git.Git"},{"PackageIdentifier":"Mozilla.Firefox"}],
+              "SourceDetails":{"Name":"winget"}}]}
+            """);
+        Assert.Equal(2, WingetService.ReadPackages(file).Count);
+
+        var filtered = Path.Combine(tmp.Path, "f.json");
+        WingetService.WriteFiltered(file, ["mozilla.firefox"], filtered);
+        var left = WingetService.ReadPackages(filtered);
+        Assert.Single(left);
+        Assert.Equal("Mozilla.Firefox", left[0].Id);
+    }
+}

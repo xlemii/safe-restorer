@@ -1,0 +1,109 @@
+<Window x:Class="SafeRestorer.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:SafeRestorer.App.Infrastructure"
+        xmlns:vm="clr-namespace:SafeRestorer.App.ViewModels"
+        xmlns:v="clr-namespace:SafeRestorer.App.Views"
+        Title="Safe Restorer" Width="1180" Height="820" MinWidth="920" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Icon="/Assets/app.ico"
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{StaticResource UiFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:BackupViewModel}">
+            <v:BackupView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RestoreViewModel}">
+            <v:RestoreView />
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="250" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="16,22,16,18">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,30">
+                    <Image Source="/Assets/app.ico" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Safe Restorer" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="{l:T App_Tagline}" Style="{StaticResource Muted}" FontSize="12" Width="160" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Bottom: language, theme, links -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Text="{l:T Shell_Language}" Style="{StaticResource Muted}" FontSize="12" Margin="4,0,0,6" />
+                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="3" Margin="0,0,0,14">
+                        <UniformGrid Rows="1">
+                            <RadioButton GroupName="lang" Style="{StaticResource SegmentButton}" Content="Polski" IsChecked="{Binding IsPolish}" />
+                            <RadioButton GroupName="lang" Style="{StaticResource SegmentButton}" Content="English" IsChecked="{Binding IsEnglish}" />
+                        </UniformGrid>
+                    </Border>
+                    <TextBlock Text="{l:T Shell_Theme}" Style="{StaticResource Muted}" FontSize="12" Margin="4,0,0,6" />
+                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="3" Margin="0,0,0,16">
+                        <UniformGrid Rows="1">
+                            <RadioButton GroupName="theme" Style="{StaticResource SegmentButton}" Content="{l:T Theme_System}" IsChecked="{Binding IsThemeSystem}" />
+                            <RadioButton GroupName="theme" Style="{StaticResource SegmentButton}" Content="{l:T Theme_Light}" IsChecked="{Binding IsThemeLight}" />
+                            <RadioButton GroupName="theme" Style="{StaticResource SegmentButton}" Content="{l:T Theme_Dark}" IsChecked="{Binding IsThemeDark}" />
+                        </UniformGrid>
+                    </Border>
+                    <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Command="{Binding OpenRepositoryCommand}" ToolTip="{l:T Shell_Source}">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE943;" FontSize="14" Foreground="{DynamicResource MutedBrush}" />
+                                <TextBlock Text="GitHub · MIT" Margin="8,0,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                    <TextBlock Text="{Binding VersionText}" Style="{StaticResource Muted}" FontSize="11" Margin="8,4,0,0" />
+                </StackPanel>
+
+                <!-- Navigation -->
+                <StackPanel>
+                    <RadioButton GroupName="nav" Style="{StaticResource NavButton}" IsChecked="{Binding IsBackupPage}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource AccentSoftBrush}">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE74E;" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock FontWeight="SemiBold">
+                                    <Run Text="1." Foreground="{DynamicResource MutedBrush}" /> <Run Text="{l:T Nav_Backup}" />
+                                </TextBlock>
+                                <TextBlock Text="{l:T Nav_BackupSub}" Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton GroupName="nav" Style="{StaticResource NavButton}" IsChecked="{Binding IsRestorePage}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource SuccessSoftBrush}">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE777;" Foreground="{DynamicResource SuccessBrush}" HorizontalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                <TextBlock FontWeight="SemiBold">
+                                    <Run Text="2." Foreground="{DynamicResource MutedBrush}" /> <Run Text="{l:T Nav_Restore}" />
+                                </TextBlock>
+                                <TextBlock Text="{l:T Nav_RestoreSub}" Style="{StaticResource Muted}" FontSize="12" />
+                            </StackPanel>
+                        </Grid>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" Focusable="False" />
+    </Grid>
+</Window>
