@@ -31,9 +31,69 @@ public sealed class FolderRowVm : ObservableObject
     public bool IsProgramFiles => Known is KnownFolderId.ProgramFiles or KnownFolderId.ProgramFilesX86;
     public string Glyph => KnownFolderNames.Glyph(Known is not null && Relative.Length == 0 ? Known : null);
 
-    public ScanResult? Scan { get => _scan; set { Set(ref _scan, value); Raise(nameof(SizeText)); } }
-    public bool IsScanning { get => _isScanning; set { Set(ref _isScanning, value); Raise(nameof(SizeText)); } }
+    public ScanResult? Scan
+    {
+        get => _scan;
+        set
+        {
+            Set(ref _scan, value);
+            _files = null;
+            Raise(nameof(SizeText));
+            Raise(nameof(CanShowFiles));
+            RaiseFiles();
+        }
+    }
+
+    public bool IsScanning { get => _isScanning; set { Set(ref _isScanning, value); Raise(nameof(SizeText)); Raise(nameof(CanShowFiles)); } }
     public bool ScanFailed { get => _scanFailed; set { Set(ref _scanFailed, value); Raise(nameof(SizeText)); } }
+
+    // ---- File preview (names and formats of the files inside the folder) ----
+    public const int MaxPreviewFiles = 2000;
+    private bool _showFiles;
+    private IReadOnlyList<FileRowVm>? _files;
+
+    public bool CanShowFiles => Scan is not null && !IsScanning;
+    public bool ShowFiles { get => _showFiles; set { if (Set(ref _showFiles, value)) RaiseFiles(); } }
+
+    /// <summary>Sorted by path; built lazily the first time the preview is opened.</summary>
+    public IReadOnlyList<FileRowVm> Files => !ShowFiles || Scan is null
+        ? []
+        : _files ??= Scan.Files
+            .OrderBy(f => f.RelativePath, StringComparer.CurrentCultureIgnoreCase)
+            .Take(MaxPreviewFiles)
+            .Select(f => new FileRowVm(f))
+            .ToList();
+
+    public bool HasNoFiles => ShowFiles && Scan is { Files.Count: 0 };
+
+    /// <summary>"JPG 120 · PNG 30 · MP4 4 · other 7".</summary>
+    public string FormatSummary
+    {
+        get
+        {
+            if (Scan is null || Scan.Files.Count == 0) return "";
+            var groups = Scan.Files
+                .GroupBy(f => FileRowVm.FormatOf(f.RelativePath))
+                .OrderByDescending(g => g.Count())
+                .ToList();
+            var parts = groups.Take(8).Select(g => $"{g.Key} {g.Count():N0}").ToList();
+            var rest = groups.Skip(8).Sum(g => g.Count());
+            if (rest > 0) parts.Add($"{Loc.Instance["B_FormatsOther"]} {rest:N0}");
+            return string.Join("  ·  ", parts);
+        }
+    }
+
+    public string MoreFilesText => Scan is { } scan && scan.Files.Count > MaxPreviewFiles
+        ? Loc.Instance.Format("B_FilesMore", MaxPreviewFiles, scan.Files.Count)
+        : "";
+
+    private void RaiseFiles()
+    {
+        Raise(nameof(Files));
+        Raise(nameof(HasNoFiles));
+        Raise(nameof(FormatSummary));
+        Raise(nameof(MoreFilesText));
+    }
 
     public string SizeText =>
         IsScanning ? Loc.Instance["B_Scanning"]
@@ -43,6 +103,21 @@ public sealed class FolderRowVm : ObservableObject
     public string MappingText => Known is { } id
         ? Loc.Instance.Format("B_ReturnsTo", KnownFolderNames.Name(id) + (Relative.Length > 0 ? "\\" + Relative : ""))
         : Loc.Instance["B_SamePath"];
+}
+
+/// <summary>One file in the folder preview: name (with subfolder), format and size.</summary>
+public sealed class FileRowVm(ScannedFile file)
+{
+    public string Name { get; } = file.RelativePath;
+    public string Format => FormatOf(file.RelativePath);
+    public string SizeText { get; } = PathUtil.FormatBytes(file.Length);
+
+    /// <summary>Upper-case extension without the dot ("JPG"), or a localized "no extension".</summary>
+    public static string FormatOf(string path)
+    {
+        var ext = System.IO.Path.GetExtension(path);
+        return ext.Length > 1 ? ext[1..].ToUpperInvariant() : Loc.Instance["B_NoExt"];
+    }
 }
 
 public sealed class DriveRowVm(string path, DriveSummary? drive, bool isCustom) : ObservableObject

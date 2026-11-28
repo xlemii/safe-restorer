@@ -35,6 +35,8 @@ that for you.
   you pick the folder.
 - **Multiple folders, multiple backups.** Back up as many folders as you like. Every backup gets its own
   dated folder on the drive, and you choose which one to restore.
+- **Previews before you copy.** Expand any folder to see its file names, formats and sizes (with a summary
+  like `JPG 120 · PNG 30`), and preview the installed programs list with a search box.
 - **Same as last time.** One click re-selects the folders of your last backup. Right after a clean install it
   reads them from the backup on the drive and maps them to the new paths.
 - **Plain files.** Backups are ordinary folders on the USB drive, readable without the app. A

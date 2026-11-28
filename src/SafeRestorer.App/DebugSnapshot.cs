@@ -41,6 +41,10 @@ internal static class DebugSnapshot
         vm.Backup.ProgramFilter = "";
         vm.Backup.ShowPrograms = false;
 
+        vm.Backup.Folders[0].ShowFiles = true;
+        await Save(window, outDir, "1d-file-preview");
+        vm.Backup.Folders[0].ShowFiles = false;
+
         vm.IsThemeLight = true;
         await Save(window, outDir, "2-backup-light");
         vm.IsEnglish = true;
