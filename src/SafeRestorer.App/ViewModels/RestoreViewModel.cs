@@ -114,7 +114,6 @@ public sealed class RestoreViewModel : ObservableObject
         SelectNoProgramsCommand = new RelayCommand(() => { foreach (var p in Programs) p.IsSelected = false; });
         InstallProgramsCommand = new RelayCommand(InstallPrograms, () => Programs.Any(p => p.IsSelected));
         OpenProgramListCommand = new RelayCommand(OpenProgramList, () => ProgramListPath is not null);
-        Loc.Instance.LanguageChanged += RefreshTexts;
     }
 
     public ObservableCollection<BackupRowVm> Backups { get; } = [];
@@ -391,13 +390,5 @@ public sealed class RestoreViewModel : ObservableObject
         Raise(nameof(NeedsAdmin));
         Raise(nameof(ErrorsHeader));
         Raise(nameof(HasErrors));
-    }
-
-    private void RefreshTexts()
-    {
-        foreach (var b in Backups) b.RaiseAll();
-        foreach (var i in Items) i.RaiseAll();
-        BuildResult();
-        RaiseAll();
     }
 }

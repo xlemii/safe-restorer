@@ -35,15 +35,8 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Bottom: language, theme, links -->
+                <!-- Bottom: theme, links -->
                 <StackPanel DockPanel.Dock="Bottom">
-                    <TextBlock Text="{l:T Shell_Language}" Style="{StaticResource Muted}" FontSize="12" Margin="4,0,0,6" />
-                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="3" Margin="0,0,0,14">
-                        <UniformGrid Rows="1">
-                            <RadioButton GroupName="lang" Style="{StaticResource SegmentButton}" Content="Polski" IsChecked="{Binding IsPolish}" />
-                            <RadioButton GroupName="lang" Style="{StaticResource SegmentButton}" Content="English" IsChecked="{Binding IsEnglish}" />
-                        </UniformGrid>
-                    </Border>
                     <TextBlock Text="{l:T Shell_Theme}" Style="{StaticResource Muted}" FontSize="12" Margin="4,0,0,6" />
                     <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="3" Margin="0,0,0,16">
                         <UniformGrid Rows="1">

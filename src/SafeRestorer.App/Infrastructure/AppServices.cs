@@ -10,7 +10,6 @@ namespace SafeRestorer.App.Infrastructure;
 
 public sealed class AppSettings
 {
-    public string Language { get; set; } = Loc.DefaultLanguage;
     /// <summary>"system", "light" or "dark".</summary>
     public string Theme { get; set; } = "system";
 

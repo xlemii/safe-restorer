@@ -17,13 +17,13 @@ public partial class App : Application
         if (e.Args is ["--snapshot", var outDir, var source, var destination])
         {
             ThemeManager.Apply("dark");
-            Loc.Instance.SetLanguage("pl");
+            Loc.Instance.Apply();
             _ = DebugSnapshot.RunAsync(outDir, source, destination);
             return;
         }
 #endif
         var settings = AppSettings.Load();
-        Loc.Instance.SetLanguage(settings.Language);
+        Loc.Instance.Apply();
         ThemeManager.Apply(settings.Theme);
 
         var window = new MainWindow { DataContext = new MainViewModel(settings) };

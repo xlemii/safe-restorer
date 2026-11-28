@@ -51,7 +51,7 @@ that for you.
   saved next to the existing file with a `(restored)` suffix, unless you choose otherwise.
 - **Checks before copying.** Free space, FAT32's 4 GB file limit, overlapping folders, the system drive as
   a target, long paths, unreadable files and links/junctions (skipped and listed in the report).
-- Progress bar, speed and cancel button. Polish and English UI. Light, dark and system theme.
+- Progress bar, speed and cancel button. Light, dark and system theme.
 
 ## How it works
 

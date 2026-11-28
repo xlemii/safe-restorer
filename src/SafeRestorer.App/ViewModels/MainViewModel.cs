@@ -41,21 +41,11 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public bool IsPolish { get => Loc.Instance.Language == "pl"; set { if (value) SetLanguage("pl"); } }
-    public bool IsEnglish { get => Loc.Instance.Language == "en"; set { if (value) SetLanguage("en"); } }
 
     public bool IsThemeSystem { get => _settings.Theme == "system"; set { if (value) SetTheme("system"); } }
     public bool IsThemeLight { get => _settings.Theme == "light"; set { if (value) SetTheme("light"); } }
     public bool IsThemeDark { get => _settings.Theme == "dark"; set { if (value) SetTheme("dark"); } }
 
-    private void SetLanguage(string language)
-    {
-        Loc.Instance.SetLanguage(language);
-        _settings.Language = language;
-        _settings.Save();
-        Raise(nameof(IsPolish));
-        Raise(nameof(IsEnglish));
-    }
 
     private void SetTheme(string theme)
     {

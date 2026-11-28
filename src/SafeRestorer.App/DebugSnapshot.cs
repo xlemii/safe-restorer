@@ -20,7 +20,7 @@ internal static class DebugSnapshot
     public static async Task RunAsync(string outDir, string source, string destination)
     {
         Directory.CreateDirectory(outDir);
-        var settings = new AppSettings { Language = "pl", Theme = "dark", Persist = false };
+        var settings = new AppSettings { Theme = "dark", Persist = false };
         var vm = new MainViewModel(settings);
         var window = new MainWindow { DataContext = vm, Width = 1180, Height = 900, Left = -5000, Top = 0, ShowActivated = false };
         Application.Current.MainWindow = window;
@@ -51,9 +51,6 @@ internal static class DebugSnapshot
 
         vm.IsThemeLight = true;
         await Save(window, outDir, "2-backup-light");
-        vm.IsEnglish = true;
-        await Save(window, outDir, "3-backup-light-en");
-        vm.IsPolish = true;
         vm.IsThemeDark = true;
 
         vm.Backup.StartCommand.Execute(null);

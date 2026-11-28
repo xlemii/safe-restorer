@@ -5,43 +5,34 @@ using System.Windows.Markup;
 
 namespace SafeRestorer.App.Infrastructure;
 
-/// <summary>Very small localization service: Polish and English, switchable at runtime.</summary>
+/// <summary>
+/// Central place for UI texts (English). Keeping texts in one table makes wording consistent and leaves the
+/// door open for translations later.
+/// </summary>
 public sealed class Loc : INotifyPropertyChanged
 {
     public static Loc Instance { get; } = new();
 
-    private Dictionary<string, string> _table = Strings.Polish;
-
     public event PropertyChangedEventHandler? PropertyChanged;
-    public event Action? LanguageChanged;
 
-    public string Language { get; private set; } = "pl";
-    public CultureInfo Culture { get; private set; } = CultureInfo.GetCultureInfo("pl-PL");
+    public CultureInfo Culture { get; } = CultureInfo.GetCultureInfo("en-US");
 
-    public string this[string key] =>
-        _table.TryGetValue(key, out var text) ? text
-        : Strings.English.TryGetValue(key, out var fallback) ? fallback
-        : key;
+    public string this[string key] => Strings.Table.TryGetValue(key, out var text) ? text : key;
 
     public string Format(string key, params object?[] args) => string.Format(Culture, this[key], args);
 
-    public void SetLanguage(string language)
+    /// <summary>Use English number and date formats everywhere, regardless of the Windows language.</summary>
+    public void Apply()
     {
-        Language = language == "en" ? "en" : "pl";
-        _table = Language == "en" ? Strings.English : Strings.Polish;
-        Culture = CultureInfo.GetCultureInfo(Language == "en" ? "en-US" : "pl-PL");
         Thread.CurrentThread.CurrentCulture = Culture;
         Thread.CurrentThread.CurrentUICulture = Culture;
+        CultureInfo.DefaultThreadCurrentCulture = Culture;
+        CultureInfo.DefaultThreadCurrentUICulture = Culture;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(Binding.IndexerName));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Language)));
-        LanguageChanged?.Invoke();
     }
-
-    public static string DefaultLanguage =>
-        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "pl" ? "pl" : "en";
 }
 
-/// <summary>XAML shortcut: <c>Text="{l:T Backup_Title}"</c> binds to the current translation.</summary>
+/// <summary>XAML shortcut: <c>Text="{l:T Backup_Title}"</c> binds to the text with that key.</summary>
 [MarkupExtensionReturnType(typeof(object))]
 public sealed class T(string key) : MarkupExtension
 {

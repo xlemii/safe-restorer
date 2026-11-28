@@ -41,16 +41,16 @@ programy portable. Po instalacji trzeba pamiętać, gdzie co było. Safe Restore
   je z kopii na pendrive i przelicza na nowe ścieżki.
 - **Zwykłe pliki.** Kopie to zwykłe foldery na pendrive, czytelne bez programu. Obok leży `manifest.json`
   z informacją, skąd pochodzi każdy folder.
-- **Lista wszystkich programów do Notatnika.** Zapisuje `zainstalowane-programy.txt` ze wszystkimi programami
+- **Lista wszystkich programów do Notatnika.** Zapisuje `installed-programs.txt` ze wszystkimi programami
   z listy „Aplikacje zainstalowane” (nazwa, wersja, wydawca, strona), podzielonymi na „do pobrania ręcznie” i
   „zainstaluje winget”. Lista jest tylko odczytywana: nic nie jest odinstalowywane ani usuwane.
 - **Lista programów.** Opcjonalnie zapisuje `winget export` zainstalowanych programów i po formacie pozwala
   zainstalować wybrane (każdą licencję widzisz i akceptujesz sam).
 - **Bezpiecznie od początku.** Nic nie jest nadpisywane po cichu. Identyczne pliki są pomijane, a różne
-  zapisywane obok z dopiskiem `(z kopii)`, chyba że wybierzesz inaczej.
+  zapisywane obok z dopiskiem `(restored)`, chyba że wybierzesz inaczej.
 - **Sprawdzanie przed kopiowaniem.** Wolne miejsce, limit 4 GB na plik w FAT32, nakładające się foldery,
   dysk systemowy jako cel, długie ścieżki, nieczytelne pliki oraz dowiązania (pomijane i wypisane w raporcie).
-- Pasek postępu, prędkość i przycisk Anuluj. Interfejs po polsku i angielsku. Motyw jasny, ciemny i systemowy.
+- Pasek postępu, prędkość i przycisk Anuluj. Interfejs po angielsku. Motyw jasny, ciemny i systemowy.
 
 ## Jak to działa
 
@@ -64,7 +64,7 @@ D:\Gry\Portable                ──┼─USB──┼──▶ D:\Gry\Portable
                                  └─ E:\SafeRestorer\backups\2026-11-28_2330_Mój PC\
                                         manifest.json        ← skąd pochodzi każdy folder
                                         winget-apps.json     ← programy dla winget (opcjonalnie)
-                                        zainstalowane-programy.txt ← wszystkie programy, do Notatnika
+                                        installed-programs.txt ← wszystkie programy, do Notatnika
                                         data\001_Projekty\…  ← zwykłe kopie plików
                                         data\002_Portable\…
 ```

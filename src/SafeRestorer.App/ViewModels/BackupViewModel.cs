@@ -250,8 +250,6 @@ public sealed class BackupViewModel : ObservableObject
         CancelCommand = new RelayCommand(Cancel);
         OpenBackupCommand = new RelayCommand(() => { if (_result is not null) Dialogs.OpenInExplorer(_result.BackupDirectory); });
         NewBackupCommand = new RelayCommand(() => { State = PageState.Edit; RefreshDrives(); });
-
-        Loc.Instance.LanguageChanged += RefreshTexts;
         RefreshDrives();
         _ = Task.Run(WingetService.IsAvailable).ContinueWith(t =>
         {
@@ -637,11 +635,8 @@ public sealed class BackupViewModel : ObservableObject
                 .AppendLine("Safe Restorer")
                 .AppendLine("=============")
                 .AppendLine()
-                .AppendLine("PL: Tu są kopie folderów zrobione przez Safe Restorer. Po formacie uruchom SafeRestorer.exe")
-                .AppendLine("    i wybierz \"Wczytaj\". Pliki są w zwykłych folderach w backups\\<kopia>\\data.")
-                .AppendLine()
-                .AppendLine("EN: These are folder backups made by Safe Restorer. After reinstalling Windows run")
-                .AppendLine("    SafeRestorer.exe and choose \"Restore\". Files are plain folders in backups\\<backup>\\data.")
+                .AppendLine("These are folder backups made by Safe Restorer. After reinstalling Windows run")
+                .AppendLine("SafeRestorer.exe and choose \"Restore\". Files are plain folders in backups\\<backup>\\data.")
                 .AppendLine()
                 .AppendLine(AppInfo.RepositoryUrl)
                 .ToString();
@@ -680,15 +675,5 @@ public sealed class BackupViewModel : ObservableObject
         Raise(nameof(ResultSuccess));
         Raise(nameof(SkippedHeader));
         Raise(nameof(HasSkipped));
-    }
-
-    private void RefreshTexts()
-    {
-        foreach (var q in QuickFolders) q.RaiseAll();
-        foreach (var f in Folders) f.RaiseAll();
-        foreach (var d in Drives) d.RaiseAll();
-        Revalidate();
-        if (State == PageState.Done) BuildResult();
-        RaiseAll();
     }
 }
