@@ -33,6 +33,14 @@ internal static class DebugSnapshot
         await WaitUntil(() => !vm.Backup.IsScanning);
         await Save(window, outDir, "1-backup-dark");
 
+        vm.Backup.ShowPrograms = true;
+        await WaitUntil(() => vm.Backup.ProgramsLoaded);
+        await Save(window, outDir, "1b-program-preview");
+        vm.Backup.ProgramFilter = "steam";
+        await Save(window, outDir, "1c-program-preview-search");
+        vm.Backup.ProgramFilter = "";
+        vm.Backup.ShowPrograms = false;
+
         vm.IsThemeLight = true;
         await Save(window, outDir, "2-backup-light");
         vm.IsEnglish = true;

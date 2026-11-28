@@ -119,12 +119,47 @@
                     <!-- Installed programs -->
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <CheckBox IsChecked="{Binding ExportProgramList}" Margin="0,0,0,16">
+                            <CheckBox IsChecked="{Binding ExportProgramList}">
                                 <StackPanel>
                                     <TextBlock Text="{l:T B_ProgramList}" FontWeight="SemiBold" />
                                     <TextBlock Text="{l:T B_ProgramListHelp}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
                                 </StackPanel>
                             </CheckBox>
+
+                            <!-- Program list preview -->
+                            <StackPanel Margin="30,8,0,16">
+                                <ToggleButton Style="{StaticResource ToggleChip}" IsChecked="{Binding ShowPrograms}" HorizontalAlignment="Left"
+                                              Content="{l:T B_ProgramPreview}" />
+                                <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowPrograms, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{l:T B_ProgramPreviewLoading}" Style="{StaticResource Muted}"
+                                               Visibility="{Binding ProgramsLoading, Converter={StaticResource BoolToVis}}" />
+                                    <StackPanel Visibility="{Binding ProgramsLoaded, Converter={StaticResource BoolToVis}}">
+                                        <DockPanel Margin="0,0,0,8">
+                                            <TextBlock Text="{l:T B_ProgramSearch}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <TextBox Text="{Binding ProgramFilter, UpdateSourceTrigger=PropertyChanged}" Width="280" HorizontalAlignment="Left" Padding="8,5" FontSize="13" />
+                                            <TextBlock Text="{Binding ProgramPreviewText}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0" />
+                                        </DockPanel>
+                                        <TextBlock Text="{l:T B_ProgramNoMatch}" Style="{StaticResource Muted}" Margin="4,0,0,8"
+                                                   Visibility="{Binding NoProgramMatch, Converter={StaticResource BoolToVis}}" />
+                                        <ItemsControl Style="{StaticResource PreviewList}" ItemsSource="{Binding FilteredPrograms}" MaxHeight="280">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="8,4">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="130" />
+                                                            <ColumnDefinition Width="200" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Version}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="10,0,0,0" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Publisher}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="10,0,0,0" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
                             <CheckBox IsChecked="{Binding ExportApps}" IsEnabled="{Binding WingetAvailable}">
                                 <StackPanel>
                                     <TextBlock Text="{l:T B_Winget}" FontWeight="SemiBold" />

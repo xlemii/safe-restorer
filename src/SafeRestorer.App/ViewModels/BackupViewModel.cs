@@ -163,6 +163,70 @@ public sealed class BackupViewModel : ObservableObject
     public bool ExportProgramList { get => _exportProgramList; set => Set(ref _exportProgramList, value); }
     public bool CanCopySelf => AppInfo.IsSingleFile;
 
+    // ---- Preview of the installed programs list (read-only, loaded on first open) ----
+    private bool _showPrograms;
+    private bool _programsLoading;
+    private string _programFilter = "";
+    private IReadOnlyList<InstalledProgram>? _allPrograms;
+
+    public bool ShowPrograms
+    {
+        get => _showPrograms;
+        set
+        {
+            if (Set(ref _showPrograms, value) && value && _allPrograms is null && !_programsLoading)
+                _ = LoadProgramsAsync();
+        }
+    }
+
+    public bool ProgramsLoading { get => _programsLoading; private set => Set(ref _programsLoading, value); }
+
+    public string ProgramFilter
+    {
+        get => _programFilter;
+        set
+        {
+            if (!Set(ref _programFilter, value)) return;
+            Raise(nameof(FilteredPrograms));
+            Raise(nameof(NoProgramMatch));
+        }
+    }
+
+    public IReadOnlyList<InstalledProgram> FilteredPrograms
+    {
+        get
+        {
+            if (_allPrograms is null) return [];
+            var filter = ProgramFilter.Trim();
+            return filter.Length == 0
+                ? _allPrograms
+                : _allPrograms.Where(p => p.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase) ||
+                                          p.Publisher.Contains(filter, StringComparison.CurrentCultureIgnoreCase))
+                    .ToList();
+        }
+    }
+
+    public bool ProgramsLoaded => _allPrograms is not null;
+    public bool NoProgramMatch => _allPrograms is not null && FilteredPrograms.Count == 0;
+    public string ProgramPreviewText => _allPrograms is null ? "" : Loc.Instance.Format("B_ProgramPreviewCount", _allPrograms.Count);
+
+    private async Task LoadProgramsAsync()
+    {
+        ProgramsLoading = true;
+        try
+        {
+            _allPrograms = await Task.Run(new RegistryInstalledProgramsSource().Read);
+        }
+        finally
+        {
+            ProgramsLoading = false;
+        }
+        Raise(nameof(ProgramsLoaded));
+        Raise(nameof(FilteredPrograms));
+        Raise(nameof(NoProgramMatch));
+        Raise(nameof(ProgramPreviewText));
+    }
+
     public PageState State
     {
         get => _state;
