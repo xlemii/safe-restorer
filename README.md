@@ -10,7 +10,6 @@
 </p>
 
 <p align="center">
-  <a href="README.pl.md">🇵🇱 Polski</a> ·
   <a href="https://github.com/xlemii/safe-restorer/releases">Download</a> ·
   <a href="#how-it-works">How it works</a>
 </p>

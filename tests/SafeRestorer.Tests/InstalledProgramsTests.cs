@@ -55,7 +55,7 @@ public class InstalledProgramsTests
         Assert.True(manual >= 0 && winget > manual);
         Assert.True(text.IndexOf("NVIDIA App", StringComparison.Ordinal) is var n && n > manual && n < winget);
         Assert.True(text.IndexOf("Steam", winget, StringComparison.Ordinal) > winget);
-        Assert.Equal([0xEF, 0xBB, 0xBF], File.ReadAllBytes(file)[..3]); // BOM so Notepad shows Polish letters
+        Assert.Equal([0xEF, 0xBB, 0xBF], File.ReadAllBytes(file)[..3]); // BOM so Notepad shows accented letters correctly
     }
 
     [Fact]
