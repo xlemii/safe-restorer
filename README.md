@@ -49,6 +49,7 @@ that for you.
   dated folder on the drive, and you choose which one to restore.
 - **Update instead of starting over.** A backup of the same computer on the drive can be updated in place:
   only new and changed files are copied. Nothing is ever deleted from the backup.
+- **Drag and drop.** Drag folders from Explorer onto the window to add them.
 - **Same as last time.** One click re-selects the folders (and unticked files) of your last backup. Right
   after a clean install it reads them from the backup on the drive and maps them to the new paths.
 
@@ -81,10 +82,16 @@ that for you.
 - **Optional SHA-256 verification.** Every copied file can be read back and compared with the original.
 - **Checks before copying.** Free space, FAT32's 4 GB file limit, overlapping folders, the system drive as
   a target, long paths, unreadable files and links/junctions (skipped and listed in the report).
+- **Restore anywhere.** "All into one folder" puts every folder into one place you choose, e.g. to check a
+  backup safely or restore on another computer. Free space on the target drives is checked first.
+- **Unplugged drive?** The copy stops right away with a clear message instead of failing file by file, and
+  the computer is kept awake while copying.
 - **Logs on the drive.** `backup-log.txt` and `restore-log-<date>.txt` list skipped files, errors and counts.
 - **Plain files.** Backups are ordinary folders on the USB drive, readable without the app. A
   `manifest.json` next to them stores where each folder came from.
-- Progress bar with speed, time left and a cancel button. Light, dark and system theme.
+- Progress bar with speed, time left and a cancel button, also shown on the taskbar button.
+- Light, dark and system theme; keyboard and screen reader friendly; remembers the window size.
+- **Check for updates** button (asks GitHub only when you click it).
 
 ## How it works
 
