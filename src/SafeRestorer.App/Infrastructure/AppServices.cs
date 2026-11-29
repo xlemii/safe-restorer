@@ -19,6 +19,9 @@ public sealed class AppSettings
     /// <summary>Files unticked in the last finished backup (full paths).</summary>
     public List<string> LastExcluded { get; set; } = [];
 
+    /// <summary>Last window size and position (null until the window was closed once).</summary>
+    public WindowPlacement? Window { get; set; }
+
     /// <summary>False for throwaway settings (debug snapshot) that must never overwrite the user's file.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public bool Persist { get; set; } = true;
 
@@ -210,4 +213,13 @@ public static class AppInfo
             return false; // The user said no to the UAC prompt.
         }
     }
+}
+
+public sealed class WindowPlacement
+{
+    public double Left { get; set; }
+    public double Top { get; set; }
+    public double Width { get; set; }
+    public double Height { get; set; }
+    public bool Maximized { get; set; }
 }

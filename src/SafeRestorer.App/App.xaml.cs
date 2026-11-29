@@ -34,6 +34,12 @@ public partial class App : Application
         ThemeManager.Apply(settings.Theme);
 
         var window = new MainWindow { DataContext = new MainViewModel(settings) };
+        window.RestorePlacement(settings.Window);
+        window.Closing += (_, _) =>
+        {
+            settings.Window = window.CurrentPlacement();
+            settings.Save();
+        };
         MainWindow = window;
         window.Show();
     }
