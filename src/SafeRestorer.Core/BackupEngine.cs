@@ -73,6 +73,9 @@ public sealed class BackupResult
     /// <summary>True when an existing backup was updated instead of creating a new one.</summary>
     public bool Updated { get; init; }
 
+    /// <summary>The backup drive disappeared (e.g. unplugged) and the backup stopped.</summary>
+    public bool DriveLost { get; init; }
+
     /// <summary>Files that were already identical in the updated backup (not copied again).</summary>
     public int UnchangedFiles => Manifest.Items.Sum(i => i.UnchangedCount);
     public int SkippedCount => Manifest.Items.Sum(i => i.Skipped.Count);
@@ -95,6 +98,9 @@ public sealed class BackupEngine(
     IWingetService? winget = null,
     IInstalledProgramsSource? programs = null)
 {
+    /// <summary>Checks that the backup drive is still connected (replaceable in tests).</summary>
+    internal Func<string, bool> DriveAvailable { get; init; } = DriveCheck.IsAvailable;
+
     public const long Fat32MaxFileSize = uint.MaxValue; // 4 GB - 1 B
     public const long SpaceMargin = 16L * 1024 * 1024;
     public const string AppFolderName = "SafeRestorer";
@@ -271,6 +277,7 @@ public sealed class BackupEngine(
         int? programListCount = null;
         string? programListError = null;
         var cancelled = false;
+        var driveLost = false;
 
         try
         {
@@ -313,7 +320,7 @@ public sealed class BackupEngine(
             for (var i = 0; i < plan.Folders.Count; i++)
             {
                 await CopyFolderAsync(plan.Folders[i], plannedItems[i], backupDir, plan.IsFat32, updating, plan.Options.Verify,
-                    tracker, ct);
+                    DriveAvailable, tracker, ct);
                 plannedItems[i].Completed = true;
                 ManifestSerializer.Save(manifest, backupDir);
             }
@@ -324,13 +331,26 @@ public sealed class BackupEngine(
         {
             cancelled = true;
         }
+        catch (DriveLostException)
+        {
+            driveLost = true;
+        }
+        catch (IOException) when (!DriveAvailable(backupDir))
+        {
+            driveLost = true; // e.g. saving the manifest failed because the drive is gone
+        }
 
         tracker.Finish();
-        ManifestSerializer.Save(manifest, backupDir);
-        var log = OperationLog.WriteBackupLog(backupDir, manifest, cancelled, DateTimeOffset.Now, wingetResult,
-            programListCount, programListError);
+        string? log = null;
+        if (!driveLost)
+        {
+            ManifestSerializer.Save(manifest, backupDir);
+            log = OperationLog.WriteBackupLog(backupDir, manifest, cancelled, DateTimeOffset.Now, wingetResult,
+                programListCount, programListError);
+        }
         return new BackupResult { BackupDirectory = backupDir, Manifest = manifest, Cancelled = cancelled, Winget = wingetResult,
             ProgramListCount = programListCount, ProgramListError = programListError, LogPath = log, Updated = updating,
+            DriveLost = driveLost,
         };
     }
 
@@ -338,7 +358,7 @@ public sealed class BackupEngine(
         (manifest.Items.Select(i => int.TryParse(i.Id, out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1).ToString("000");
 
     private static async Task CopyFolderAsync(PlannedFolder folder, BackupItem item, string backupDir, bool fat32,
-        bool updating, bool verify, ProgressTracker tracker, CancellationToken ct)
+        bool updating, bool verify, Func<string, bool> driveAvailable, ProgressTracker tracker, CancellationToken ct)
     {
         tracker.SetItem(item.DisplayName);
         var targetRoot = Path.Combine(backupDir, item.StoredPath);
@@ -377,8 +397,10 @@ public sealed class BackupEngine(
                 item.TotalBytes += file.Length;
                 tracker.FileDone();
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (DriveCheck.IsFileError(ex))
             {
+                // One failing file is normal; a missing drive means every next file would fail too.
+                if (!driveAvailable(backupDir)) throw new DriveLostException(backupDir);
                 item.Skipped.Add(new(file.RelativePath, ex.Message));
                 tracker.FileDone();
             }

@@ -307,3 +307,64 @@ public class VerifyTests
         Assert.Equal(data, File.ReadAllBytes(Path.Combine(target, "big.bin")));
     }
 }
+
+public class DriveLostTests
+{
+    [Fact]
+    public async Task Backup_stops_when_the_drive_disappears()
+    {
+        using var tmp = new TempDir();
+        var src = tmp.Sub("src");
+        var a = TempDir.WriteFile(Path.Combine(src, "a.txt"), "a");
+        TempDir.WriteFile(Path.Combine(src, "b.txt"), "b");
+        TempDir.WriteFile(Path.Combine(src, "c.txt"), "c");
+
+        // The first file cannot be read (locked) and at that moment the drive is "gone".
+        using var locked = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.None);
+        var engine = new BackupEngine(new FakeKnownFolders([])) { DriveAvailable = _ => false };
+        var result = await engine.RunAsync(await engine.PlanAsync(new BackupOptions { Folders = [src], DestinationRoot = tmp.Sub("usb") }));
+
+        Assert.True(result.DriveLost);
+        Assert.False(result.Cancelled);
+        Assert.True(result.Manifest.Items[0].FileCount < 3);   // stopped at the locked file, not all were tried
+        Assert.Empty(result.Manifest.Items[0].Skipped);        // no flood of errors
+        Assert.Null(result.LogPath);
+    }
+
+    [Fact]
+    public async Task One_locked_file_is_just_skipped_when_the_drive_is_fine()
+    {
+        using var tmp = new TempDir();
+        var src = tmp.Sub("src");
+        var a = TempDir.WriteFile(Path.Combine(src, "a.txt"), "a");
+        TempDir.WriteFile(Path.Combine(src, "b.txt"), "b");
+
+        using var locked = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.None);
+        var engine = new BackupEngine(new FakeKnownFolders([]));
+        var result = await engine.RunAsync(await engine.PlanAsync(new BackupOptions { Folders = [src], DestinationRoot = tmp.Sub("usb") }));
+
+        Assert.False(result.DriveLost);
+        Assert.Equal(1, result.Manifest.Items[0].FileCount);
+        Assert.Single(result.Manifest.Items[0].Skipped);
+    }
+
+    [Fact]
+    public async Task Restore_stops_when_the_backup_drive_disappears()
+    {
+        using var tmp = new TempDir();
+        var src = tmp.Sub("src");
+        TempDir.WriteFile(Path.Combine(src, "a.txt"), "a");
+        TempDir.WriteFile(Path.Combine(src, "b.txt"), "b");
+        var engine = new BackupEngine(new FakeKnownFolders([]));
+        var backup = await engine.RunAsync(await engine.PlanAsync(new BackupOptions { Folders = [src], DestinationRoot = tmp.Sub("usb") }));
+
+        var storedA = Path.Combine(backup.BackupDirectory, backup.Manifest.Items[0].StoredPath, "a.txt");
+        using var locked = new FileStream(storedA, FileMode.Open, FileAccess.Read, FileShare.None);
+        var restore = await new RestoreEngine { DriveAvailable = _ => false }.RunAsync(backup.BackupDirectory,
+            [new RestoreJob(backup.Manifest.Items[0], tmp.Sub("target"))], ConflictPolicy.KeepBoth, "restored");
+
+        Assert.True(restore.DriveLost);
+        Assert.Empty(restore.Errors);
+        Assert.True(restore.Copied < 2);
+    }
+}

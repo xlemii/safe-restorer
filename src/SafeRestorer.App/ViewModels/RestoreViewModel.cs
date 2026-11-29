@@ -234,10 +234,13 @@ public sealed class RestoreViewModel : ObservableObject
     }
 
     // Result
-    public string ResultTitle => _result is null ? "" : Loc.Instance[_result.Cancelled ? "R_RestoreCancelled" : "R_RestoreDone"];
-    public bool ResultSuccess => _result is { Cancelled: false } r && r.Errors.Count == 0;
-    public string ResultStats => _result is null ? "" : Loc.Instance.Format("R_RestoreStats",
-        _result.Copied, _result.Identical, _result.Renamed, _result.Overwritten, _result.SkippedExisting);
+    public string ResultTitle => _result is null ? ""
+        : Loc.Instance[_result.DriveLost ? "R_DriveLost" : _result.Cancelled ? "R_RestoreCancelled" : "R_RestoreDone"];
+    public bool ResultSuccess => _result is { Cancelled: false, DriveLost: false } r && r.Errors.Count == 0;
+    public string ResultStats => _result is null ? "" :
+        (_result.DriveLost ? Loc.Instance["R_DriveLostRestoreText"] + "\n\n" : "") +
+        Loc.Instance.Format("R_RestoreStats",
+            _result.Copied, _result.Identical, _result.Renamed, _result.Overwritten, _result.SkippedExisting);
     public bool NeedsAdmin => _result?.AccessDenied == true;
     public ObservableCollection<ResultLine> RestoredTargets { get; } = [];
     public ObservableCollection<ResultLine> ErrorLines { get; } = [];

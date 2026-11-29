@@ -352,8 +352,9 @@ public sealed class BackupViewModel : ObservableObject
         PathUtil.FormatBytes(Folders.Sum(f => f.IncludedBytes)), Folders.Count);
 
     // Result
-    public bool ResultSuccess => _result is { Cancelled: false };
-    public string ResultTitle => _result is null ? "" : Loc.Instance[_result.Cancelled ? "R_BackupCancelled" : "R_BackupDone"];
+    public bool ResultSuccess => _result is { Cancelled: false, DriveLost: false };
+    public string ResultTitle => _result is null ? ""
+        : Loc.Instance[_result.DriveLost ? "R_DriveLost" : _result.Cancelled ? "R_BackupCancelled" : "R_BackupDone"];
     public ObservableCollection<string> ResultLines { get; } = [];
     public ObservableCollection<ResultLine> SkippedLines { get; } = [];
     public string SkippedHeader => Loc.Instance.Format("R_SkippedHeader", _result?.SkippedCount ?? 0);
@@ -645,7 +646,8 @@ public sealed class BackupViewModel : ObservableObject
         var loc = Loc.Instance;
         var manifest = _result.Manifest;
 
-        if (_result.Cancelled) ResultLines.Add(loc["R_BackupCancelledText"]);
+        if (_result.DriveLost) ResultLines.Add(loc["R_DriveLostBackupText"]);
+        else if (_result.Cancelled) ResultLines.Add(loc["R_BackupCancelledText"]);
         ResultLines.Add(loc.Format("R_BackupSummary", manifest.TotalFiles, PathUtil.FormatBytes(manifest.TotalBytes), _result.BackupDirectory));
         if (_result.Updated)
             ResultLines.Add(loc.Format("R_Updated", manifest.TotalFiles - _result.UnchangedFiles, _result.UnchangedFiles));

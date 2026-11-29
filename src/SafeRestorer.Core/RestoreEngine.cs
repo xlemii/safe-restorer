@@ -28,10 +28,16 @@ public sealed class RestoreResult
 
     /// <summary>Path of the restore log on the drive, or null when it could not be written.</summary>
     public string? LogPath { get; set; }
+
+    /// <summary>The backup drive (or the target drive) disappeared and the restore stopped.</summary>
+    public bool DriveLost { get; set; }
 }
 
 public sealed class RestoreEngine
 {
+    /// <summary>Checks that a drive is still connected (replaceable in tests).</summary>
+    internal Func<string, bool> DriveAvailable { get; init; } = DriveCheck.IsAvailable;
+
     /// <summary>FAT32 stores modification time with 2 s precision.</summary>
     private static readonly TimeSpan TimeTolerance = TimeSpan.FromSeconds(2);
 
@@ -82,7 +88,7 @@ public sealed class RestoreEngine
                     ct.ThrowIfCancellationRequested();
                     tracker.StartFile(file.RelativePath);
                     await RestoreFileAsync(file, Path.Combine(job.TargetPath, file.RelativePath), policy,
-                        conflictSuffix, result, tracker, verify, ct);
+                        conflictSuffix, result, tracker, verify, backupDirectory, job.TargetPath, ct);
                 }
             }
         }
@@ -90,14 +96,19 @@ public sealed class RestoreEngine
         {
             result.Cancelled = true;
         }
+        catch (DriveLostException)
+        {
+            result.DriveLost = true;
+        }
 
         tracker.Finish();
         result.LogPath = OperationLog.WriteRestoreLog(backupDirectory, jobs, result, policy, startedAt);
         return result;
     }
 
-    private static async Task RestoreFileAsync(ScannedFile file, string destination, ConflictPolicy policy,
-        string suffix, RestoreResult result, ProgressTracker tracker, bool verify, CancellationToken ct)
+    private async Task RestoreFileAsync(ScannedFile file, string destination, ConflictPolicy policy,
+        string suffix, RestoreResult result, ProgressTracker tracker, bool verify, string backupDirectory, string targetRoot,
+        CancellationToken ct)
     {
         try
         {
@@ -132,8 +143,11 @@ public sealed class RestoreEngine
             else result.Copied++;
             tracker.FileDone();
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (DriveCheck.IsFileError(ex))
         {
+            if (!DriveAvailable(backupDirectory)) throw new DriveLostException(backupDirectory);
+            var targetDrive = Path.GetPathRoot(targetRoot);
+            if (targetDrive is not null && !Directory.Exists(targetDrive)) throw new DriveLostException(targetDrive);
             if (ex is UnauthorizedAccessException) result.AccessDenied = true;
             result.Errors.Add(new(destination, ex.Message));
             tracker.FileDone(file.Length);

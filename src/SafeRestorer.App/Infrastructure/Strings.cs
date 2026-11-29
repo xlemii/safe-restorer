@@ -129,6 +129,9 @@ internal static class Strings
         // Backup result
         ("R_BackupDone", "Backup complete"),
         ("R_BackupCancelled", "Backup stopped"),
+        ("R_DriveLost", "Drive was disconnected"),
+        ("R_DriveLostBackupText", "The backup stopped because the drive is no longer available. Plug it back in and run the backup again; with “Update the backup” only the missing files are copied."),
+        ("R_DriveLostRestoreText", "The restore stopped because a drive is no longer available. Plug it back in and start the restore again; identical files are skipped, so it continues quickly."),
         ("R_BackupCancelledText", "The backup is incomplete. You can restore it, but some files are missing."),
         ("R_BackupSummary", "Files saved: {0:N0} ({1}). The backup is in {2}"),
         ("R_Next", "You can reinstall now. Afterwards run SafeRestorer.exe from the drive and choose “Restore”."),
