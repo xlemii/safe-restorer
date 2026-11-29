@@ -171,8 +171,15 @@ public sealed class BackupEngine(
         filtered.Skipped.AddRange(scan.Skipped);
         foreach (var file in scan.Files)
         {
-            if (excluded.Contains(file.FullPath)) filtered.ExcludedCount++;
-            else filtered.Files.Add(file);
+            if (excluded.Contains(file.FullPath))
+            {
+                filtered.ExcludedCount++;
+                filtered.ExcludedPaths.Add(file.RelativePath);
+            }
+            else
+            {
+                filtered.Files.Add(file);
+            }
         }
         return filtered;
     }
@@ -205,6 +212,7 @@ public sealed class BackupEngine(
                 StoredPath = Path.Combine(DataFolderName, $"{id}_{PathUtil.SafeName(name)}"),
                 Skipped = [.. folder.Scan.Skipped],
                 ExcludedCount = folder.Scan.ExcludedCount,
+                ExcludedFiles = [.. folder.Scan.ExcludedPaths],
                 JunkCount = folder.Scan.JunkCount,
             });
         }

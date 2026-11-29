@@ -95,7 +95,7 @@ internal static class DebugSnapshot
         vm.Backup.UseLastCommand.Execute(null);
         await WaitUntil(() => vm.Backup.Folders.Count > 0 && !vm.Backup.IsScanning);
         await Save(window, outDir, "4b-use-last");
-        var useLast = string.Join(";", vm.Backup.Folders.Select(f => f.Path));
+        var useLast = string.Join(";", vm.Backup.Folders.Select(f => $"{System.IO.Path.GetFileName(f.Path)} unticked={f.ExcludedCount}"));
 
         vm.IsRestorePage = true;
         await WaitUntil(() => !vm.Restore.IsSearching);

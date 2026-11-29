@@ -16,6 +16,9 @@ public sealed class AppSettings
     /// <summary>Folders chosen in the last finished backup (for the "Same as last backup" button).</summary>
     public List<string> LastFolders { get; set; } = [];
 
+    /// <summary>Files unticked in the last finished backup (full paths).</summary>
+    public List<string> LastExcluded { get; set; } = [];
+
     /// <summary>False for throwaway settings (debug snapshot) that must never overwrite the user's file.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public bool Persist { get; set; } = true;
 

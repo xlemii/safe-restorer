@@ -56,6 +56,9 @@ public sealed class FolderRowVm : ObservableObject
     public bool CanShowFiles => Scan is not null && !IsScanning;
 
     public HashSet<string> Excluded => Preview.Excluded;
+
+    /// <summary>Files to untick as soon as the scan finishes (from "Same as last backup").</summary>
+    public HashSet<string>? PendingExcluded { get; set; }
     public int ExcludedCount => Preview.ExcludedCount;
     public IEnumerable<ScannedFile> IncludedFiles => Preview.IncludedFiles;
     public long IncludedBytes => Preview.IncludedBytes;
@@ -304,11 +307,12 @@ public sealed class BackupViewModel : ObservableObject
             AddFolder(path);
     }
 
-    public void AddFolder(string path)
+    public void AddFolder(string path, IEnumerable<string>? untick = null)
     {
         if (Folders.Any(f => PathUtil.IsSame(f.Path, path))) return;
         var row = new FolderRowVm(path, _knownFolders);
         row.Preview.SkipJunk = SkipJunk;
+        if (untick is not null) row.PendingExcluded = new HashSet<string>(untick, StringComparer.OrdinalIgnoreCase);
         row.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(FolderRowVm.IsScanning) or nameof(FolderRowVm.ExcludedCount)) Revalidate();
@@ -324,17 +328,22 @@ public sealed class BackupViewModel : ObservableObject
     private async Task UseLastSelectionAsync()
     {
         var candidates = _settings.LastFolders.ToList();
+        var untick = _settings.LastExcluded.ToList();
         if (candidates.Count == 0)
         {
             var latest = (await Task.Run(BackupLocator.FindOnAllDrives)).FirstOrDefault();
             if (latest is not null)
             {
                 var resolver = new PathResolver(_knownFolders, new RealFileSystemProbe(), Path.GetPathRoot(latest.Directory));
-                candidates = latest.Manifest.Items
-                    .Select(i => resolver.Resolve(i))
-                    .Where(t => t.Status is TargetStatus.KnownFolder or TargetStatus.SamePath && t.TargetPath is not null)
-                    .Select(t => t.TargetPath!)
-                    .ToList();
+                untick = [];
+                candidates = [];
+                foreach (var item in latest.Manifest.Items)
+                {
+                    var target = resolver.Resolve(item);
+                    if (target.Status is not (TargetStatus.KnownFolder or TargetStatus.SamePath) || target.TargetPath is null) continue;
+                    candidates.Add(target.TargetPath);
+                    untick.AddRange(item.ExcludedFiles.Select(rel => Path.Combine(target.TargetPath, rel)));
+                }
             }
         }
 
@@ -345,7 +354,8 @@ public sealed class BackupViewModel : ObservableObject
         }
 
         var missing = candidates.Where(c => !Directory.Exists(c)).ToList();
-        foreach (var path in candidates.Except(missing)) AddFolder(path);
+        foreach (var path in candidates.Except(missing))
+            AddFolder(path, untick.Where(u => PathUtil.IsSameOrInside(u, path)));
         if (missing.Count > 0)
             Dialogs.Info(Loc.Instance.Format("B_LastMissing", string.Join("\n", missing)));
     }
@@ -355,6 +365,8 @@ public sealed class BackupViewModel : ObservableObject
         try
         {
             row.Scan = await Task.Run(() => FileScanner.Scan(row.Path, row.Cts.Token), row.Cts.Token);
+            if (row.PendingExcluded is { Count: > 0 } pending) row.Preview.ExcludePaths(pending);
+            row.PendingExcluded = null;
         }
         catch (OperationCanceledException)
         {
@@ -504,6 +516,7 @@ public sealed class BackupViewModel : ObservableObject
         if (!_result.Cancelled)
         {
             _settings.LastFolders = Folders.Select(f => f.Path).ToList();
+            _settings.LastExcluded = Folders.SelectMany(f => f.Excluded).ToList();
             _settings.Save();
         }
         _selfCopy = CopySelf && CanCopySelf && !_result.Cancelled ? TryCopySelf(destination) : null;

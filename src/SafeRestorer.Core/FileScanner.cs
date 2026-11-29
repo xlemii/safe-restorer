@@ -15,6 +15,9 @@ public sealed class ScanResult
     /// <summary>Files left out on purpose by the user (not errors).</summary>
     public int ExcludedCount { get; set; }
 
+    /// <summary>Relative paths of the files the user unticked.</summary>
+    public List<string> ExcludedPaths { get; } = [];
+
     /// <summary>Junk files left out (see <see cref="JunkFilter"/>).</summary>
     public int JunkCount { get; set; }
     public long JunkBytes { get; set; }

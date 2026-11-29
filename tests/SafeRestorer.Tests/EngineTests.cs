@@ -126,7 +126,9 @@ public class EngineTests
         Assert.True(File.Exists(Path.Combine(stored, "keep.txt")));
         Assert.False(File.Exists(Path.Combine(stored, "sub", "SKIP.bin")));
         Assert.True(Directory.Exists(Path.Combine(stored, "sub"))); // folder structure stays
-        Assert.Equal(1, ManifestSerializer.Load(Path.Combine(result.BackupDirectory, BackupManifest.FileName)).Items[0].ExcludedCount);
+        var item = ManifestSerializer.Load(Path.Combine(result.BackupDirectory, BackupManifest.FileName)).Items[0];
+        Assert.Equal(1, item.ExcludedCount);
+        Assert.Equal([Path.Combine("sub", "SKIP.bin")], item.ExcludedFiles); // remembered for "Same as last backup"
     }
 
     [Fact]
