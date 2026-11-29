@@ -170,6 +170,8 @@ internal static class Strings
         ("RS_NoTarget", "No matching location found. Click “Change…”."),
         ("RS_Change", "Change…"),
         ("RS_ExcludedInfo", "Unticked files will not be restored."),
+        ("RS_SpaceWarn", "Not enough space on {0}: up to {1} needed, {2} free."),
+        ("RS_SpaceConfirm", "Files that already exist and are identical are skipped, so it may still fit. Start the restore anyway?"),
         ("RS_ShowFilesTip", "Show the files in this backup folder. Untick files or folders you do not want to restore."),
         ("RS_Confirm", "Confirm"),
         ("RS_Step3", "When a file already exists"),

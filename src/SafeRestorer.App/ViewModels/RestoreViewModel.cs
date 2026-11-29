@@ -212,6 +212,22 @@ public sealed class RestoreViewModel : ObservableObject
     public bool IsRunning => State == PageState.Running;
     public bool IsDone => State == PageState.Done;
 
+    /// <summary>"Not enough space on C:\ …" when a target drive looks too small (a warning, not a blocker:
+    /// identical files are skipped, so the restore may still fit).</summary>
+    public string? SpaceWarning
+    {
+        get
+        {
+            var shortages = SpaceCheck.FindShortages(
+                Items.Where(i => i.IsSelected && i.TargetPath is not null).Select(i => (i.TargetPath!, i.SelectedBytes)),
+                SpaceCheck.FreeBytes);
+            return shortages.Count == 0
+                ? null
+                : string.Join("\n", shortages.Select(s => Loc.Instance.Format("RS_SpaceWarn", s.Drive,
+                    PathUtil.FormatBytes(s.NeededBytes), PathUtil.FormatBytes(s.FreeBytes))));
+        }
+    }
+
     public string? BlockReason
     {
         get
@@ -326,6 +342,7 @@ public sealed class RestoreViewModel : ObservableObject
     private void OnRowsChanged()
     {
         Raise(nameof(BlockReason));
+        Raise(nameof(SpaceWarning));
         Raise(nameof(SummaryText));
         CommandManager.InvalidateRequerySuggested();
     }
@@ -374,6 +391,7 @@ public sealed class RestoreViewModel : ObservableObject
     {
         if (SelectedBackup is null || BlockReason is not null) return;
         if (_policy == ConflictPolicy.Overwrite && !Dialogs.Confirm(Loc.Instance["RS_ConfirmOverwrite"])) return;
+        if (SpaceWarning is { } space && !Dialogs.Confirm(space + "\n\n" + Loc.Instance["RS_SpaceConfirm"])) return;
 
         var backupDir = SelectedBackup.Entry.Directory;
         var jobs = Items.Where(i => i.IsSelected && i.TargetPath is not null)

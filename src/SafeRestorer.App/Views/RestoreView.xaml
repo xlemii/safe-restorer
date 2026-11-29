@@ -294,6 +294,8 @@
                         <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" />
                         <TextBlock Text="{Binding BlockReason}" FontSize="12" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
                                    Visibility="{Binding BlockReason, Converter={StaticResource NotEmptyToVis}}" />
+                        <TextBlock Text="{Binding SpaceWarning}" FontSize="12" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding SpaceWarning, Converter={StaticResource NotEmptyToVis}}" />
                     </StackPanel>
                 </DockPanel>
             </Border>

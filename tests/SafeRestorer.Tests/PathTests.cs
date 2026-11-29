@@ -168,3 +168,24 @@ public class ProgressTests
     public void Remaining_unknown_before_any_progress() =>
         Assert.Null(new CopyProgress(0, 100, 0, 1, "", "", 0).Remaining);
 }
+
+public class SpaceCheckTests
+{
+    private const long MB = 1024 * 1024;
+
+    [Fact]
+    public void Adds_up_targets_on_the_same_drive()
+    {
+        var shortages = SpaceCheck.FindShortages(
+            [(@"C:\Users\A\Desktop\X", 600 * MB), (@"C:\Data\Y", 600 * MB), (@"D:\Games", 10 * MB)],
+            drive => drive.StartsWith("C", StringComparison.OrdinalIgnoreCase) ? 1000 * MB : 50_000 * MB);
+
+        var c = Assert.Single(shortages);
+        Assert.Equal(@"C:\", c.Drive);
+        Assert.Equal(1200 * MB, c.NeededBytes);
+    }
+
+    [Fact]
+    public void Unknown_free_space_is_not_reported() =>
+        Assert.Empty(SpaceCheck.FindShortages([(@"\server\share\x", 10 * MB)], _ => null));
+}
