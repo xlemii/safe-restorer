@@ -52,12 +52,17 @@ public sealed class PathResolver(IKnownFolderProvider knownFolders, IFileSystemP
         var root = Path.GetPathRoot(original);
         if (string.IsNullOrEmpty(root)) return new(TargetStatus.NeedsChoice, null);
 
-        var fixedRoots = fileSystem.GetFixedDriveRoots()
+        var allRoots = fileSystem.GetFixedDriveRoots();
+        var fixedRoots = allRoots
             .Where(r => excludedRoot is null || !PathUtil.IsSame(r, excludedRoot))
             .ToList();
 
-        // 2) Same path, when its drive is still there.
-        if (fixedRoots.Any(r => PathUtil.IsSame(r, root)) || (IsUnc(root) && fileSystem.DirectoryExists(root)))
+        // 2) Same path, when its drive is still there. The drive that holds the backup is only used when the
+        //    folder (or its parent) is still there, i.e. it is clearly the same disk (e.g. backup in D:\Backups,
+        //    folder D:\Games). Otherwise it is probably the USB disk that now has the old letter.
+        var onBackupDrive = excludedRoot is not null && PathUtil.IsSame(root, excludedRoot);
+        var rootPresent = allRoots.Any(r => PathUtil.IsSame(r, root)) || (IsUnc(root) && fileSystem.DirectoryExists(root));
+        if (rootPresent && (!onBackupDrive || OriginalStillThere(original, root)))
             return new(TargetStatus.SamePath, original);
 
         // 3) Similar: the same folder structure on another drive (D:\Games\X -> E:\Games\X).
@@ -94,6 +99,13 @@ public sealed class PathResolver(IKnownFolderProvider knownFolders, IFileSystemP
             depth++;
         }
         return depth;
+    }
+
+    private bool OriginalStillThere(string original, string root)
+    {
+        if (fileSystem.DirectoryExists(original)) return true;
+        var parent = Path.GetDirectoryName(original);
+        return parent is not null && !PathUtil.IsSame(parent, root) && fileSystem.DirectoryExists(parent);
     }
 
     private static bool IsUnc(string root) => root.StartsWith(@"\\", StringComparison.Ordinal);

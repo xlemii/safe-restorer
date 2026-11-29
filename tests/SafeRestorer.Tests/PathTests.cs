@@ -106,13 +106,32 @@ public class PathResolverTests
     }
 
     [Fact]
-    public void Backup_drive_is_never_suggested()
+    public void Backup_drive_is_not_suggested_as_a_similar_place()
     {
-        // The backup sits on E: (an external disk reported as fixed); it must not become a restore target.
+        // The backup sits on E: (an external disk reported as fixed); it must not be offered for D:\Games.
         var fs = new FakeFileSystem([@"C:\", @"E:\"], [@"E:\Games"]);
         var resolver = new PathResolver(NewPc, fs, excludedRoot: @"E:\");
         Assert.Equal(TargetStatus.NeedsChoice, resolver.Resolve(Item(@"D:\Games\Portable")).Status);
-        Assert.Equal(TargetStatus.NeedsChoice, resolver.Resolve(Item(@"E:\Games")).Status);
+    }
+
+    [Fact]
+    public void Backup_drive_with_a_different_old_disk_needs_a_choice()
+    {
+        // The old PC had an internal E: with E:\Music; now E: is the USB disk with the backup and no such folder.
+        var fs = new FakeFileSystem([@"C:\", @"E:\"], [@"E:\SafeRestorer"]);
+        var resolver = new PathResolver(NewPc, fs, excludedRoot: @"E:\");
+        Assert.Equal(TargetStatus.NeedsChoice, resolver.Resolve(Item(@"E:\Music")).Status);
+    }
+
+    [Fact]
+    public void Backup_on_the_same_disk_as_the_data_restores_in_place()
+    {
+        // Backup kept on the second internal disk (D:\Backups) next to the data (D:\Games\Portable).
+        var fs = new FakeFileSystem([@"C:\", @"D:\"], [@"D:\Backups", @"D:\Games"]);
+        var resolver = new PathResolver(NewPc, fs, excludedRoot: @"D:\");
+        var target = resolver.Resolve(Item(@"D:\Games\Portable"));
+        Assert.Equal(TargetStatus.SamePath, target.Status);
+        Assert.Equal(@"D:\Games\Portable", target.TargetPath);
     }
 }
 
