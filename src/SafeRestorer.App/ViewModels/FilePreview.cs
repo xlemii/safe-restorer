@@ -18,6 +18,10 @@ public sealed class FilePreviewVm : ObservableObject
     public const int LargestCount = 200;
 
     private readonly Dictionary<ScannedFile, FileRowVm> _fileRows = [];
+
+    // Incremental tick counting: which folder holds each file, and which folders changed in this batch.
+    private readonly Dictionary<ScannedFile, FolderNodeVm> _folderOf = [];
+    private readonly HashSet<FolderNodeVm> _touched = [];
     private ScanResult? _scan;
     private bool _showFiles;
     private bool _isLoading;
@@ -163,7 +167,9 @@ public sealed class FilePreviewVm : ObservableObject
             var (node, summary) = await Task.Run(() => (FileTreeNode.Build(files), BuildFormatSummary(files)));
             if (version != _version) return; // the scan changed meanwhile
 
-            _tree = new FolderNodeVm(node, this);
+            _tree = new FolderNodeVm(node, this, parent: null);
+            _folderOf.Clear();
+            _tree.MapFiles(_folderOf);
             _tree.Recalculate(Excluded);
             FormatSummary = summary;
             Raise(nameof(Tree));
@@ -263,6 +269,17 @@ public sealed class FilePreviewVm : ObservableObject
         RaiseSelection(notify: true);
     }
 
+    /// <summary>Updates the unticked counters of the file's folder and all its parents (no full recount).</summary>
+    private void CountChange(ScannedFile file, int delta)
+    {
+        if (!_folderOf.TryGetValue(file, out var folder)) return;
+        for (var node = folder; node is not null; node = node.Parent)
+        {
+            node.AddExcluded(delta);
+            _touched.Add(node);
+        }
+    }
+
     /// <summary>Unticks the given files (full paths) that exist in the current scan.</summary>
     public void ExcludePaths(IEnumerable<string> fullPaths)
     {
@@ -276,26 +293,28 @@ public sealed class FilePreviewVm : ObservableObject
     {
         Excluded.Clear();
         foreach (var row in _fileRows.Values) row.SetIncludedSilently(true);
+        _tree?.Recalculate(Excluded);
         RaiseSelection(notify: true);
     }
 
     private void SetIncluded(ScannedFile file, bool include)
     {
-        if (include) Excluded.Remove(file.FullPath);
-        else Excluded.Add(file.FullPath);
+        var changed = include ? Excluded.Remove(file.FullPath) : Excluded.Add(file.FullPath);
+        if (changed) CountChange(file, include ? -1 : 1);
         if (_fileRows.TryGetValue(file, out var row)) row.SetIncludedSilently(include);
     }
 
     private void OnFileToggled(FileRowVm file)
     {
-        if (file.IsIncluded) Excluded.Remove(file.FullPath);
-        else Excluded.Add(file.FullPath);
+        var changed = file.IsIncluded ? Excluded.Remove(file.FullPath) : Excluded.Add(file.FullPath);
+        if (changed) CountChange(file.File, file.IsIncluded ? -1 : 1);
         RaiseSelection(notify: true);
     }
 
     private void RaiseSelection(bool notify)
     {
-        _tree?.Recalculate(Excluded);
+        foreach (var node in _touched) node.RaiseCounts();
+        _touched.Clear();
         Raise(nameof(ExcludedCount));
         Raise(nameof(HasExcluded));
         Raise(nameof(IncludedBytes));
@@ -312,14 +331,16 @@ public sealed class FolderNodeVm : ObservableObject
     private bool _isExpanded;
     private int _excludedCount;
 
-    public FolderNodeVm(FileTreeNode node, FilePreviewVm owner)
+    public FolderNodeVm(FileTreeNode node, FilePreviewVm owner, FolderNodeVm? parent)
     {
         Node = node;
         _owner = owner;
-        Children = node.Folders.Select(f => new FolderNodeVm(f, owner)).ToList();
+        Parent = parent;
+        Children = node.Folders.Select(f => new FolderNodeVm(f, owner, this)).ToList();
     }
 
     public FileTreeNode Node { get; }
+    public FolderNodeVm? Parent { get; }
     public IReadOnlyList<FolderNodeVm> Children { get; }
     public string Name => Node.Name;
     public string FullPath => System.IO.Path.Combine(_owner.RootPath, Node.RelativePath);
@@ -344,7 +365,21 @@ public sealed class FolderNodeVm : ObservableObject
             Node.AllFiles.Count, PathUtil.FormatBytes(Node.TotalBytes)) +
         (_excludedCount > 0 ? " " + Loc.Instance.Format("B_ExcludedFmt", _excludedCount) : "");
 
-    /// <summary>Recounts unticked files in this folder and all subfolders and refreshes the tick boxes.</summary>
+    internal void MapFiles(Dictionary<ScannedFile, FolderNodeVm> map)
+    {
+        foreach (var file in Node.Files) map[file] = this;
+        foreach (var child in Children) child.MapFiles(map);
+    }
+
+    internal void AddExcluded(int delta) => _excludedCount = Math.Max(0, _excludedCount + delta);
+
+    internal void RaiseCounts()
+    {
+        Raise(nameof(IsIncluded));
+        Raise(nameof(SummaryText));
+    }
+
+    /// <summary>Full recount (after building the tree or "Tick all"); single ticks use the incremental path.</summary>
     internal void Recalculate(HashSet<string> excluded)
     {
         foreach (var child in Children) child.Recalculate(excluded);
