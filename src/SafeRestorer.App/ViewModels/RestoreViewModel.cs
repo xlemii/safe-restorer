@@ -144,6 +144,10 @@ public sealed class RestoreViewModel : ObservableObject
         SelectNoProgramsCommand = new RelayCommand(() => { foreach (var p in Programs) p.IsSelected = false; });
         InstallProgramsCommand = new RelayCommand(InstallPrograms, () => Programs.Any(p => p.IsSelected));
         OpenProgramListCommand = new RelayCommand(OpenProgramList, () => ProgramListPath is not null);
+        OpenBookmarksCommand = new RelayCommand(() =>
+        {
+            if (SelectedBackup is { } b) Dialogs.OpenInExplorer(Path.Combine(b.Entry.Directory, BrowserBookmarks.FolderName));
+        });
     }
 
     public ObservableCollection<BackupRowVm> Backups { get; } = [];
@@ -162,6 +166,7 @@ public sealed class RestoreViewModel : ObservableObject
     public ICommand SelectNoProgramsCommand { get; }
     public ICommand InstallProgramsCommand { get; }
     public ICommand OpenProgramListCommand { get; }
+    public ICommand OpenBookmarksCommand { get; }
 
     public bool IsSearching { get => _isSearching; private set { Set(ref _isSearching, value); Raise(nameof(ShowNoBackups)); } }
     public bool ShowNoBackups => _searched && !IsSearching && Backups.Count == 0;
@@ -175,6 +180,11 @@ public sealed class RestoreViewModel : ObservableObject
             : null;
 
     public bool HasProgramList => ProgramListPath is not null;
+
+    public bool HasBookmarks => SelectedBackup?.Entry.Manifest.BookmarkFiles.Count > 0;
+    public string BookmarksHelp => SelectedBackup is { } b
+        ? Loc.Instance.Format("RS_BookmarksHelp", b.Entry.Manifest.BookmarkFiles.Count, b.Entry.Manifest.BookmarkCount)
+        : "";
     public string ProgramListHelp => Loc.Instance.Format("RS_ProgramListHelp", SelectedBackup?.Entry.Manifest.ProgramListCount ?? 0);
     public string ProgramsHeader => Loc.Instance.Format("RS_Programs", Programs.Count);
 
@@ -336,6 +346,8 @@ public sealed class RestoreViewModel : ObservableObject
         Raise(nameof(ProgramsHeader));
         Raise(nameof(HasProgramList));
         Raise(nameof(ProgramListHelp));
+        Raise(nameof(HasBookmarks));
+        Raise(nameof(BookmarksHelp));
         OnRowsChanged();
     }
 

@@ -68,6 +68,9 @@ that for you.
   Windows "Installed apps" (name, version, publisher, website), split into "download manually" and "can be
   reinstalled with winget". You can preview it before the backup. It only reads the list; nothing is
   uninstalled or removed.
+- **Browser bookmarks.** Optionally saves the bookmarks of Chrome, Edge, Brave, Vivaldi, Opera and Firefox
+  (every profile) as standard HTML files that any browser can import. Only bookmarks are read: no passwords,
+  history or cookies.
 - **winget list.** Optionally saves `winget export` of your installed programs and lets you reinstall the
   ones you pick after the clean install (you see and accept every license yourself).
 

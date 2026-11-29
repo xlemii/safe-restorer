@@ -249,6 +249,43 @@ public sealed class BackupViewModel : ObservableObject
     /// <summary>Read every copied file back and compare SHA-256 checksums.</summary>
     public bool Verify { get => _verify; set => Set(ref _verify, value); }
 
+    // ---- Browser bookmarks (looked up only after the option is ticked) ----
+    private bool _exportBookmarks;
+    private IReadOnlyList<BookmarkSource>? _bookmarkSources;
+    private bool _bookmarksSearching;
+
+    public bool ExportBookmarks
+    {
+        get => _exportBookmarks;
+        set
+        {
+            if (!Set(ref _exportBookmarks, value)) return;
+            if (value && _bookmarkSources is null && !_bookmarksSearching) _ = FindBookmarksAsync();
+            Raise(nameof(BookmarksText));
+        }
+    }
+
+    public string BookmarksText =>
+        !ExportBookmarks ? ""
+        : _bookmarksSearching || _bookmarkSources is null ? Loc.Instance["B_BookmarksSearching"]
+        : _bookmarkSources.Count == 0 ? Loc.Instance["B_BookmarksNone"]
+        : Loc.Instance.Format("B_BookmarksFound", string.Join(", ", _bookmarkSources.Select(s => s.DisplayName)));
+
+    private async Task FindBookmarksAsync()
+    {
+        _bookmarksSearching = true;
+        Raise(nameof(BookmarksText));
+        try
+        {
+            _bookmarkSources = await Task.Run(BrowserBookmarks.FindForCurrentUser);
+        }
+        finally
+        {
+            _bookmarksSearching = false;
+            Raise(nameof(BookmarksText));
+        }
+    }
+
     /// <summary>Leave out node_modules, Thumbs.db, temp files and similar junk.</summary>
     public bool SkipJunk
     {
@@ -546,6 +583,7 @@ public sealed class BackupViewModel : ObservableObject
             SkipJunk = SkipJunk,
             UpdateBackupDirectory = UpdateExisting ? UpdateCandidate?.Directory : null,
             Verify = Verify,
+            BookmarkSources = ExportBookmarks ? _bookmarkSources ?? BrowserBookmarks.FindForCurrentUser() : [],
         };
         var cached = Folders.Where(f => f.Scan is not null)
             .ToDictionary(f => f.Path, f => f.Scan!, StringComparer.OrdinalIgnoreCase);
@@ -660,6 +698,8 @@ public sealed class BackupViewModel : ObservableObject
             ResultLines.Add(loc.Format("R_ProgramListFailed", error));
         if (_selfCopy is { } copy)
             ResultLines.Add(copy.Done ? loc["R_SelfCopied"] : loc.Format("R_SelfCopyFailed", copy.Error));
+        if (_result.Bookmarks.Count > 0)
+            ResultLines.Add(loc.Format("R_BookmarksSaved", _result.Bookmarks.Count, _result.Bookmarks.Sum(b => b.Count)));
         if (Verify && !_result.Cancelled) ResultLines.Add(loc["R_Verified"]);
         if (_result.LogPath is not null) ResultLines.Add(loc.Format("R_LogSaved", OperationLog.BackupLogName));
         if (!_result.Cancelled) ResultLines.Add(loc["R_Next"]);

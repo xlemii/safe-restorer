@@ -37,6 +37,7 @@ public sealed class ProgressVm : ObservableObject
     public string Current => _last is null ? "" :
         _last.CurrentItem == "winget" ? Loc.Instance["P_Winget"] :
         _last.CurrentItem == "programs" ? Loc.Instance["P_Programs"] :
+        _last.CurrentItem == "bookmarks" ? Loc.Instance["P_Bookmarks"] :
         string.IsNullOrEmpty(_last.CurrentFile) ? _last.CurrentItem : $"{_last.CurrentItem} › {_last.CurrentFile}";
 
     public void Update(CopyProgress progress)

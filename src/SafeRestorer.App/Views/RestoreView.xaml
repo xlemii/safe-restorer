@@ -237,6 +237,25 @@
                         </DockPanel>
                     </Border>
 
+                    <!-- Browser bookmarks -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding HasBookmarks, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Command="{Binding OpenBookmarksCommand}" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="13" />
+                                    <TextBlock Text="{l:T RS_OpenBookmarks}" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource AccentSoftBrush}" Margin="0,0,10,0" VerticalAlignment="Top">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE734;" FontSize="12" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
+                            </Border>
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="{l:T RS_BookmarksTitle}" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="{Binding BookmarksHelp}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
                     <!-- Programs -->
                     <Border Style="{StaticResource Card}" Visibility="{Binding HasPrograms, Converter={StaticResource BoolToVis}}">
                         <StackPanel>

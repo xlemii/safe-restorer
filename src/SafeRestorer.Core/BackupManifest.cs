@@ -35,6 +35,10 @@ public sealed class BackupManifest
     public string? ProgramListFile { get; set; }
     public int ProgramListCount { get; set; }
 
+    /// <summary>Browser bookmarks saved as HTML (paths relative to the backup folder).</summary>
+    public List<string> BookmarkFiles { get; set; } = [];
+    public int BookmarkCount { get; set; }
+
     [JsonIgnore] public long TotalBytes => Items.Sum(i => i.TotalBytes);
     [JsonIgnore] public int TotalFiles => Items.Sum(i => i.FileCount);
 }

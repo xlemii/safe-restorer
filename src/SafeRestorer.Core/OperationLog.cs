@@ -58,6 +58,9 @@ public static class OperationLog
         if (programListCount is { } count) sb.Append($"Notepad list: {manifest.ProgramListFile} ({count:N0} programs)\r\n");
         else if (programListError is not null) sb.Append($"Notepad list: failed – {programListError}\r\n");
         else sb.Append("Notepad list: not requested\r\n");
+        sb.Append(manifest.BookmarkFiles.Count > 0
+            ? $"Bookmarks: {manifest.BookmarkFiles.Count} HTML files ({manifest.BookmarkCount:N0} links) in {BrowserBookmarks.FolderName}\r\n"
+            : "Bookmarks: not saved\r\n");
         if (winget is null) sb.Append("winget list: not requested\r\n");
         else if (winget.Success) sb.Append($"winget list: {manifest.InstalledAppsFile} ({winget.PackageCount:N0} packages)\r\n");
         else sb.Append($"winget list: failed – {winget.Message}\r\n");

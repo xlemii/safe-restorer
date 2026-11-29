@@ -30,6 +30,9 @@ public sealed class BackupOptions
 
     /// <summary>Read every copied file back and compare its SHA-256 with the original.</summary>
     public bool Verify { get; init; }
+
+    /// <summary>Browser bookmark files to save as HTML (empty = none).</summary>
+    public IReadOnlyList<BookmarkSource> BookmarkSources { get; init; } = [];
 }
 
 public sealed record PlannedFolder(string Path, ScanResult Scan, KnownFolderId? KnownFolder, string RelativePath);
@@ -75,6 +78,9 @@ public sealed class BackupResult
 
     /// <summary>The backup drive disappeared (e.g. unplugged) and the backup stopped.</summary>
     public bool DriveLost { get; init; }
+
+    /// <summary>Saved bookmark files (one per browser profile).</summary>
+    public IReadOnlyList<BookmarkExport> Bookmarks { get; init; } = [];
 
     /// <summary>Files that were already identical in the updated backup (not copied again).</summary>
     public int UnchangedFiles => Manifest.Items.Sum(i => i.UnchangedCount);
@@ -278,6 +284,7 @@ public sealed class BackupEngine(
         string? programListError = null;
         var cancelled = false;
         var driveLost = false;
+        IReadOnlyList<BookmarkExport> bookmarks = [];
 
         try
         {
@@ -317,6 +324,17 @@ public sealed class BackupEngine(
                 }
             }
 
+            if (plan.Options.BookmarkSources.Count > 0)
+            {
+                tracker.SetItem("bookmarks");
+                tracker.StartFile(BrowserBookmarks.FolderName);
+                var sources = plan.Options.BookmarkSources;
+                bookmarks = await Task.Run(() => BrowserBookmarks.Export(sources, Path.Combine(backupDir, BrowserBookmarks.FolderName)), ct);
+                manifest.BookmarkFiles = bookmarks.Select(b => Path.Combine(BrowserBookmarks.FolderName, b.FileName)).ToList();
+                manifest.BookmarkCount = bookmarks.Sum(b => b.Count);
+                ManifestSerializer.Save(manifest, backupDir);
+            }
+
             for (var i = 0; i < plan.Folders.Count; i++)
             {
                 await CopyFolderAsync(plan.Folders[i], plannedItems[i], backupDir, plan.IsFat32, updating, plan.Options.Verify,
@@ -350,7 +368,7 @@ public sealed class BackupEngine(
         }
         return new BackupResult { BackupDirectory = backupDir, Manifest = manifest, Cancelled = cancelled, Winget = wingetResult,
             ProgramListCount = programListCount, ProgramListError = programListError, LogPath = log, Updated = updating,
-            DriveLost = driveLost,
+            DriveLost = driveLost, Bookmarks = bookmarks,
         };
     }
 
