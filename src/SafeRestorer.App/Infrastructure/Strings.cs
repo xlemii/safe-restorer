@@ -132,6 +132,7 @@ internal static class Strings
         ("R_SelfCopied", "Safe Restorer is on the drive too."),
         ("R_SelfCopyFailed", "Could not copy Safe Restorer to the drive ({0})."),
         ("R_SkippedHeader", "Skipped ({0:N0})"),
+        ("R_LogSaved", "Details (skipped files, errors) are in {0} in the backup folder."),
         ("R_OpenFolder", "Open backup folder"),
         ("R_NewBackup", "New backup"),
         ("Skip_link", "link/junction, skipped on purpose"),

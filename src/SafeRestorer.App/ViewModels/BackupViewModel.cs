@@ -591,6 +591,7 @@ public sealed class BackupViewModel : ObservableObject
             ResultLines.Add(loc.Format("R_ProgramListFailed", error));
         if (_selfCopy is { } copy)
             ResultLines.Add(copy.Done ? loc["R_SelfCopied"] : loc.Format("R_SelfCopyFailed", copy.Error));
+        if (_result.LogPath is not null) ResultLines.Add(loc.Format("R_LogSaved", OperationLog.BackupLogName));
         if (!_result.Cancelled) ResultLines.Add(loc["R_Next"]);
 
         foreach (var line in Reasons.ToLines(manifest.Items.SelectMany(i =>

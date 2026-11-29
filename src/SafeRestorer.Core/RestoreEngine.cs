@@ -25,6 +25,9 @@ public sealed class RestoreResult
 
     /// <summary>True when some files failed with "access denied" (e.g. Program Files without admin rights).</summary>
     public bool AccessDenied { get; set; }
+
+    /// <summary>Path of the restore log on the drive, or null when it could not be written.</summary>
+    public string? LogPath { get; set; }
 }
 
 public sealed class RestoreEngine
@@ -37,6 +40,7 @@ public sealed class RestoreEngine
         CancellationToken ct = default)
     {
         var result = new RestoreResult();
+        var startedAt = DateTimeOffset.Now;
         var scans = new List<(RestoreJob Job, ScanResult Scan)>();
 
         await Task.Run(() =>
@@ -88,6 +92,7 @@ public sealed class RestoreEngine
         }
 
         tracker.Finish();
+        result.LogPath = OperationLog.WriteRestoreLog(backupDirectory, jobs, result, policy, startedAt);
         return result;
     }
 

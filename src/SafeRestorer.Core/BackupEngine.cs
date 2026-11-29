@@ -57,6 +57,9 @@ public sealed class BackupResult
     /// <summary>Number of programs written to the list, or null when the list was not requested.</summary>
     public int? ProgramListCount { get; init; }
     public string? ProgramListError { get; init; }
+
+    /// <summary>Path of backup-log.txt, or null when it could not be written.</summary>
+    public string? LogPath { get; init; }
     public int SkippedCount => Manifest.Items.Sum(i => i.Skipped.Count);
 }
 
@@ -278,8 +281,10 @@ public sealed class BackupEngine(
 
         tracker.Finish();
         ManifestSerializer.Save(manifest, backupDir);
+        var log = OperationLog.WriteBackupLog(backupDir, manifest, cancelled, DateTimeOffset.Now, wingetResult,
+            programListCount, programListError);
         return new BackupResult { BackupDirectory = backupDir, Manifest = manifest, Cancelled = cancelled, Winget = wingetResult,
-            ProgramListCount = programListCount, ProgramListError = programListError,
+            ProgramListCount = programListCount, ProgramListError = programListError, LogPath = log,
         };
     }
 

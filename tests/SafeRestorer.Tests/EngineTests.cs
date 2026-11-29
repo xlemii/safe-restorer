@@ -209,3 +209,28 @@ public class EngineTests
         Assert.Equal("Mozilla.Firefox", left[0].Id);
     }
 }
+
+public class LogTests
+{
+    [Fact]
+    public async Task Backup_and_restore_write_logs_on_the_drive()
+    {
+        using var tmp = new TempDir();
+        var src = tmp.Sub("src");
+        TempDir.WriteFile(Path.Combine(src, "a.txt"), "a");
+        var engine = new BackupEngine(new FakeKnownFolders([]));
+        var backup = await engine.RunAsync(await engine.PlanAsync(new BackupOptions { Folders = [src], DestinationRoot = tmp.Sub("usb") }));
+
+        Assert.NotNull(backup.LogPath);
+        var text = File.ReadAllText(backup.LogPath!);
+        Assert.Contains("Status:", text);
+        Assert.Contains("completed", text);
+        Assert.Contains(src, text);
+
+        var restore = await new RestoreEngine().RunAsync(backup.BackupDirectory,
+            [new RestoreJob(backup.Manifest.Items[0], tmp.Sub("target"))], ConflictPolicy.KeepBoth, "restored");
+        Assert.NotNull(restore.LogPath);
+        Assert.StartsWith("restore-log-", Path.GetFileName(restore.LogPath));
+        Assert.Contains("Copied:", File.ReadAllText(restore.LogPath!));
+    }
+}
