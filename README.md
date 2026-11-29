@@ -22,7 +22,20 @@ Before a clean Windows install you usually copy a few folders by hand: Desktop p
 saves, portable apps. After the install you have to remember where each one was. Safe Restorer remembers
 that for you.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/backup.png" width="49%" alt="Backup page with a folder tree, thumbnails and unticked files">
+  <img src="docs/screenshots/restore.png" width="49%" alt="Restore page showing where every folder goes">
+</p>
+<p align="center">
+  <img src="docs/screenshots/backup-light.png" width="49%" alt="Backup page in the light theme">
+  <img src="docs/screenshots/backup-done.png" width="49%" alt="Finished backup">
+</p>
+
 ## Features
+
+**Backup and restore**
 
 - **Two phases in one app.** *Back up* before you reinstall, *Restore* afterwards. A single portable
   `SafeRestorer.exe`, no installation and no .NET needed.
@@ -34,24 +47,41 @@ that for you.
   you pick the folder.
 - **Multiple folders, multiple backups.** Back up as many folders as you like. Every backup gets its own
   dated folder on the drive, and you choose which one to restore.
-- **Previews before you copy.** Expand any folder to see its file names, formats and sizes (with a summary
-  like `JPG 120 · PNG 30`), and preview the installed programs list with a search box. The preview is a folder tree: double-click a file to
-  open it, or untick a file or a whole subfolder to leave it out of the backup. Images show a small thumbnail, and a
-  bigger preview with their size on hover.
-- **Same as last time.** One click re-selects the folders of your last backup. Right after a clean install it
-  reads them from the backup on the drive and maps them to the new paths.
-- **Plain files.** Backups are ordinary folders on the USB drive, readable without the app. A
-  `manifest.json` next to them stores where each folder came from.
+- **Update instead of starting over.** A backup of the same computer on the drive can be updated in place:
+  only new and changed files are copied. Nothing is ever deleted from the backup.
+- **Same as last time.** One click re-selects the folders (and unticked files) of your last backup. Right
+  after a clean install it reads them from the backup on the drive and maps them to the new paths.
+
+**See what you copy**
+
+- **Folder tree preview.** Expand any folder to see its subfolders and files with formats and sizes, and a
+  summary like `JPG 120 · PNG 30`. Untick a file or a whole subfolder to leave it out; works on the restore
+  page too. Double-click a file to open it.
+- **Image thumbnails.** Pictures show a small thumbnail, and a bigger preview with their size on hover.
+- **Largest files.** Switch the tree to a list of the 200 biggest files to see what takes up space.
+- **Skip junk.** `node_modules`, `__pycache__`, `Thumbs.db`, `desktop.ini`, Office lock files, `.tmp` files
+  and unfinished downloads are left out by default (`.git` and build folders are kept).
+
+**Programs**
+
 - **List of all installed programs for Notepad.** Saves `installed-programs.txt` with every program from
   Windows "Installed apps" (name, version, publisher, website), split into "download manually" and "can be
-  reinstalled with winget". It only reads the list; nothing is uninstalled or removed.
-- **Installed programs list.** Optionally saves `winget export` of your installed programs and lets you
-  reinstall the ones you pick after the clean install (you see and accept every license yourself).
+  reinstalled with winget". You can preview it before the backup. It only reads the list; nothing is
+  uninstalled or removed.
+- **winget list.** Optionally saves `winget export` of your installed programs and lets you reinstall the
+  ones you pick after the clean install (you see and accept every license yourself).
+
+**Safety**
+
 - **Safe by default.** Nothing is overwritten silently. Identical files are skipped, different ones are
   saved next to the existing file with a `(restored)` suffix, unless you choose otherwise.
+- **Optional SHA-256 verification.** Every copied file can be read back and compared with the original.
 - **Checks before copying.** Free space, FAT32's 4 GB file limit, overlapping folders, the system drive as
   a target, long paths, unreadable files and links/junctions (skipped and listed in the report).
-- Progress bar, speed and cancel button. Light, dark and system theme.
+- **Logs on the drive.** `backup-log.txt` and `restore-log-<date>.txt` list skipped files, errors and counts.
+- **Plain files.** Backups are ordinary folders on the USB drive, readable without the app. A
+  `manifest.json` next to them stores where each folder came from.
+- Progress bar with speed, time left and a cancel button. Light, dark and system theme.
 
 ## How it works
 
@@ -64,6 +94,7 @@ D:\Games\Portable              ──┼─USB──┼──▶ D:\Games\Portab
                                  │
                                  └─ E:\SafeRestorer\backups\2026-11-28_2330_My PC\
                                         manifest.json        ← where every folder came from
+                                        backup-log.txt       ← what was copied or skipped
                                         winget-apps.json     ← programs for winget (optional)
                                         installed-programs.txt ← all programs, for Notepad
                                         data\001_Projects\…  ← plain copies of your files

@@ -21,6 +21,13 @@ public partial class App : Application
             _ = DebugSnapshot.RunAsync(outDir, source, destination);
             return;
         }
+        if (e.Args is ["--readme-shots", var shotsDir, var demoRoot])
+        {
+            ThemeManager.Apply("dark");
+            Loc.Instance.Apply();
+            _ = DebugSnapshot.RunReadmeAsync(shotsDir, demoRoot);
+            return;
+        }
 #endif
         var settings = AppSettings.Load();
         Loc.Instance.Apply();

@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using SafeRestorer.App.Infrastructure;
 using SafeRestorer.App.ViewModels;
 using SafeRestorer.App.Views;
+using SafeRestorer.Core;
 
 namespace SafeRestorer.App;
 
@@ -126,6 +127,65 @@ internal static class DebugSnapshot
 
         File.WriteAllText(Path.Combine(outDir, "result.txt"),
             $"update: {updateCheck}\nlargest: {largestCheck}\njunk: {junkCheck}\nthumbs: {thumbCheck}\ntree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>
+    /// Screenshots for the README, made on neutral demo data:
+    /// <c>SafeRestorer.exe --readme-shots &lt;outDir&gt; &lt;demoRoot&gt;</c> (demoRoot has Photos, Projects, USB).
+    /// </summary>
+    public static async Task RunReadmeAsync(string outDir, string demoRoot)
+    {
+        Directory.CreateDirectory(outDir);
+        var settings = new AppSettings { Theme = "dark", Persist = false };
+        var vm = new MainViewModel(settings);
+        var window = new MainWindow { DataContext = vm, Width = 1180, Height = 860, Left = -5000, Top = 0, ShowActivated = false };
+        Application.Current.MainWindow = window;
+        window.Show();
+
+        var usb = Path.Combine(demoRoot, "USB");
+        vm.Backup.AddFolder(Path.Combine(demoRoot, "Photos"));
+        vm.Backup.AddFolder(Path.Combine(demoRoot, "Projects"));
+        vm.Backup.SetDestination(usb);
+        vm.Backup.ExportApps = false;
+        vm.Backup.Name = "Before reinstall";
+        await WaitUntil(() => !vm.Backup.IsScanning);
+
+        // Open the photo tree with thumbnails, one subfolder expanded and one photo unticked.
+        var preview = vm.Backup.Folders[0].Preview;
+        preview.ShowFiles = true;
+        await WaitUntil(() => !preview.IsLoading && preview.Nodes.Count > 0);
+        var summer = preview.Nodes.OfType<FolderNodeVm>().First(n => n.Name == "2025 Summer");
+        summer.IsExpanded = true;
+        var images = preview.Nodes.OfType<FileRowVm>().ToList();
+        foreach (var image in images) _ = image.Thumbnail;
+        await WaitUntil(() => images.Where(i => i.IsImage).All(i => i.HasThumbnail));
+        images.First(i => i.Name == "lake.png").IsIncluded = false;
+        await Task.Delay(400);
+        await Save(window, outDir, "backup");
+
+        vm.IsThemeLight = true;
+        await Save(window, outDir, "backup-light");
+        vm.IsThemeDark = true;
+        preview.ShowFiles = false;
+
+        vm.Backup.StartCommand.Execute(null);
+        await WaitUntil(() => vm.Backup.IsDone, 60);
+        await Save(window, outDir, "backup-done");
+
+        // Neutral computer name in the demo backup.
+        foreach (var manifestPath in Directory.EnumerateFiles(usb, BackupManifest.FileName, SearchOption.AllDirectories))
+        {
+            var manifest = ManifestSerializer.Load(manifestPath);
+            manifest.ComputerName = "DEMO-PC";
+            ManifestSerializer.Save(manifest, Path.GetDirectoryName(manifestPath)!);
+        }
+
+        vm.IsRestorePage = true;
+        await WaitUntil(() => !vm.Restore.IsSearching);
+        vm.Restore.OpenLocation(usb);
+        await Task.Delay(400);
+        await Save(window, outDir, "restore");
         Application.Current.Shutdown();
     }
 
