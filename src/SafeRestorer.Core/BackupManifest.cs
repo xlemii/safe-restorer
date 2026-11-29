@@ -16,6 +16,9 @@ public sealed class BackupManifest
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Name { get; set; } = "";
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
+
+    /// <summary>Last time the backup was updated in place (null for a backup that was never updated).</summary>
+    public DateTimeOffset? UpdatedAt { get; set; }
     public string ComputerName { get; set; } = "";
     public string AppVersion { get; set; } = "";
 
@@ -66,6 +69,12 @@ public sealed class BackupItem
 
     /// <summary>Junk files left out automatically (node_modules, Thumbs.db, temp files…).</summary>
     public int JunkCount { get; set; }
+
+    /// <summary>Update only: files that were already up to date and were not copied again.</summary>
+    public int UnchangedCount { get; set; }
+
+    /// <summary>Update only: files still in the backup that no longer exist on the computer.</summary>
+    public int StaleCount { get; set; }
     public List<SkippedEntry> Skipped { get; set; } = [];
 }
 

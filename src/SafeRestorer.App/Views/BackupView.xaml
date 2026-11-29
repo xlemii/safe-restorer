@@ -251,6 +251,13 @@
                             </StackPanel>
                             <TextBlock Text="{l:T B_NameLabel}" Style="{StaticResource Muted}" Margin="0,16,0,6" />
                             <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxWidth="420" HorizontalAlignment="Left" Width="420" MaxLength="60" />
+                            <CheckBox IsChecked="{Binding UpdateExisting}" Margin="0,16,0,0"
+                                      Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding UpdateText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{l:T B_UpdateHelp}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </CheckBox>
                             <CheckBox IsChecked="{Binding SkipJunk}" Margin="0,16,0,0">
                                 <StackPanel>
                                     <TextBlock Text="{l:T B_SkipJunk}" FontWeight="SemiBold" />

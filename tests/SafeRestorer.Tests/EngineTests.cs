@@ -234,3 +234,50 @@ public class LogTests
         Assert.Contains("Copied:", File.ReadAllText(restore.LogPath!));
     }
 }
+
+public class UpdateTests
+{
+    [Fact]
+    public async Task Update_copies_only_new_and_changed_files_and_keeps_deleted_ones()
+    {
+        using var tmp = new TempDir();
+        var src = tmp.Sub("src");
+        var old = new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        TempDir.WriteFile(Path.Combine(src, "same.txt"), "same", old);
+        TempDir.WriteFile(Path.Combine(src, "changed.txt"), "v1", old);
+        TempDir.WriteFile(Path.Combine(src, "deleted.txt"), "bye", old);
+        var usb = tmp.Sub("usb");
+        var engine = new BackupEngine(new FakeKnownFolders([]));
+        var first = await engine.RunAsync(await engine.PlanAsync(new BackupOptions { Folders = [src], DestinationRoot = usb }));
+
+        // Change the computer: edit one file, delete one, add one; also select a second folder.
+        TempDir.WriteFile(Path.Combine(src, "changed.txt"), "version 2", old.AddDays(1));
+        File.Delete(Path.Combine(src, "deleted.txt"));
+        TempDir.WriteFile(Path.Combine(src, "new.txt"), "new");
+        var second = tmp.Sub("docs");
+        TempDir.WriteFile(Path.Combine(second, "cv.txt"), "cv");
+
+        var update = await engine.RunAsync(await engine.PlanAsync(new BackupOptions
+        {
+            Folders = [src, second], DestinationRoot = usb, UpdateBackupDirectory = first.BackupDirectory,
+        }));
+
+        Assert.True(update.Updated);
+        Assert.Equal(first.BackupDirectory, update.BackupDirectory);
+        Assert.Single(BackupLocator.Find(usb)); // no second backup folder was created
+
+        var item = update.Manifest.Items[0];
+        Assert.Equal(first.Manifest.Items[0].StoredPath, item.StoredPath);
+        Assert.Equal(1, item.UnchangedCount);   // same.txt
+        Assert.Equal(3, item.FileCount);        // same + changed + new
+        Assert.Equal(1, item.StaleCount);       // deleted.txt stays in the backup
+        var stored = Path.Combine(update.BackupDirectory, item.StoredPath);
+        Assert.Equal("version 2", File.ReadAllText(Path.Combine(stored, "changed.txt")));
+        Assert.True(File.Exists(Path.Combine(stored, "deleted.txt")));
+
+        Assert.Equal(2, update.Manifest.Items.Count);
+        Assert.Equal("002", update.Manifest.Items[1].Id);
+        Assert.NotNull(update.Manifest.UpdatedAt);
+        Assert.True(update.Manifest.Completed);
+    }
+}

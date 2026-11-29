@@ -25,7 +25,8 @@ public static class OperationLog
         Header(sb, $"Safe Restorer {manifest.AppVersion} – backup log");
         Line(sb, "Backup", manifest.Name);
         Line(sb, "Computer", manifest.ComputerName);
-        Line(sb, "Started", manifest.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
+        Line(sb, "Created", manifest.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
+        if (manifest.UpdatedAt is { } updated) Line(sb, "Updated", updated.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
         Line(sb, "Finished", finishedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss"));
         Line(sb, "Status", cancelled ? "CANCELLED – the backup is incomplete" : "completed");
         Line(sb, "Total", $"{Files(manifest.TotalFiles)}, {PathUtil.FormatBytes(manifest.TotalBytes)}");
@@ -40,6 +41,8 @@ public static class OperationLog
             Line(sb, "  Copied", $"{Files(item.FileCount)}, {PathUtil.FormatBytes(item.TotalBytes)}{(item.Completed ? "" : " (not finished)")}");
             if (item.ExcludedCount > 0) Line(sb, "  Unticked", Files(item.ExcludedCount));
             if (item.JunkCount > 0) Line(sb, "  Junk", $"{Files(item.JunkCount)} left out");
+            if (item.UnchangedCount > 0) Line(sb, "  Unchanged", $"{Files(item.UnchangedCount)} (already up to date)");
+            if (item.StaleCount > 0) Line(sb, "  Only in backup", $"{Files(item.StaleCount)} (deleted from the computer, kept in the backup)");
             if (item.Skipped.Count > 0) Line(sb, "  Skipped", $"{item.Skipped.Count:N0} (see below)");
             sb.Append("\r\n");
         }

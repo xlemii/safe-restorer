@@ -21,6 +21,12 @@ public sealed class BackupOptions
 
     /// <summary>Leave out junk such as node_modules, Thumbs.db and temp files (see <see cref="JunkFilter"/>).</summary>
     public bool SkipJunk { get; init; }
+
+    /// <summary>
+    /// When set, this existing backup folder is updated instead of creating a new one: only new and changed
+    /// files are copied. Nothing is deleted from the backup.
+    /// </summary>
+    public string? UpdateBackupDirectory { get; init; }
 }
 
 public sealed record PlannedFolder(string Path, ScanResult Scan, KnownFolderId? KnownFolder, string RelativePath);
@@ -60,6 +66,12 @@ public sealed class BackupResult
 
     /// <summary>Path of backup-log.txt, or null when it could not be written.</summary>
     public string? LogPath { get; init; }
+
+    /// <summary>True when an existing backup was updated instead of creating a new one.</summary>
+    public bool Updated { get; init; }
+
+    /// <summary>Files that were already identical in the updated backup (not copied again).</summary>
+    public int UnchangedFiles => Manifest.Items.Sum(i => i.UnchangedCount);
     public int SkippedCount => Manifest.Items.Sum(i => i.Skipped.Count);
 }
 
@@ -191,33 +203,63 @@ public sealed class BackupEngine(
         CancellationToken ct = default)
     {
         var now = DateTimeOffset.Now;
-        var backupDir = CreateBackupDirectory(plan.Options.DestinationRoot, plan.Options.Name, now);
-        var manifest = new BackupManifest
+        var updating = plan.Options.UpdateBackupDirectory is { } existing
+                       && File.Exists(Path.Combine(existing, BackupManifest.FileName));
+        string backupDir;
+        BackupManifest manifest;
+        if (updating)
         {
-            Name = string.IsNullOrWhiteSpace(plan.Options.Name) ? now.ToString("yyyy-MM-dd HH:mm") : plan.Options.Name.Trim(),
-            CreatedAt = now,
-            ComputerName = Environment.MachineName,
-            AppVersion = AppVersion,
-        };
-
-        for (var i = 0; i < plan.Folders.Count; i++)
+            backupDir = plan.Options.UpdateBackupDirectory!;
+            manifest = ManifestSerializer.Load(Path.Combine(backupDir, BackupManifest.FileName));
+            manifest.UpdatedAt = now;
+            manifest.Completed = false;
+            manifest.AppVersion = AppVersion;
+            if (!string.IsNullOrWhiteSpace(plan.Options.Name)) manifest.Name = plan.Options.Name.Trim();
+        }
+        else
         {
-            var folder = plan.Folders[i];
-            var id = (i + 1).ToString("000");
-            var name = PathUtil.DisplayName(folder.Path);
-            manifest.Items.Add(new BackupItem
+            backupDir = CreateBackupDirectory(plan.Options.DestinationRoot, plan.Options.Name, now);
+            manifest = new BackupManifest
             {
-                Id = id,
-                DisplayName = name,
-                OriginalPath = folder.Path,
-                KnownFolder = folder.KnownFolder,
-                RelativePath = folder.RelativePath,
-                StoredPath = Path.Combine(DataFolderName, $"{id}_{PathUtil.SafeName(name)}"),
-                Skipped = [.. folder.Scan.Skipped],
-                ExcludedCount = folder.Scan.ExcludedCount,
-                ExcludedFiles = [.. folder.Scan.ExcludedPaths],
-                JunkCount = folder.Scan.JunkCount,
-            });
+                Name = string.IsNullOrWhiteSpace(plan.Options.Name) ? now.ToString("yyyy-MM-dd HH:mm") : plan.Options.Name.Trim(),
+                CreatedAt = now,
+                ComputerName = Environment.MachineName,
+                AppVersion = AppVersion,
+            };
+        }
+
+        // One manifest item per selected folder. When updating, a folder that is already in the backup keeps
+        // its item (and storage folder); folders that are no longer selected stay in the backup untouched.
+        var plannedItems = new List<BackupItem>();
+        foreach (var folder in plan.Folders)
+        {
+            var item = updating ? manifest.Items.FirstOrDefault(i => PathUtil.IsSame(i.OriginalPath, folder.Path)) : null;
+            if (item is null)
+            {
+                var id = NextId(manifest);
+                var name = PathUtil.DisplayName(folder.Path);
+                item = new BackupItem
+                {
+                    Id = id,
+                    DisplayName = name,
+                    OriginalPath = folder.Path,
+                    StoredPath = Path.Combine(DataFolderName, $"{id}_{PathUtil.SafeName(name)}"),
+                };
+                manifest.Items.Add(item);
+            }
+
+            item.KnownFolder = folder.KnownFolder;
+            item.RelativePath = folder.RelativePath;
+            item.Skipped = [.. folder.Scan.Skipped];
+            item.ExcludedCount = folder.Scan.ExcludedCount;
+            item.ExcludedFiles = [.. folder.Scan.ExcludedPaths];
+            item.JunkCount = folder.Scan.JunkCount;
+            item.FileCount = 0;
+            item.TotalBytes = 0;
+            item.UnchangedCount = 0;
+            item.StaleCount = 0;
+            item.Completed = false;
+            plannedItems.Add(item);
         }
         ManifestSerializer.Save(manifest, backupDir);
 
@@ -267,8 +309,8 @@ public sealed class BackupEngine(
 
             for (var i = 0; i < plan.Folders.Count; i++)
             {
-                await CopyFolderAsync(plan.Folders[i], manifest.Items[i], backupDir, plan.IsFat32, tracker, ct);
-                manifest.Items[i].Completed = true;
+                await CopyFolderAsync(plan.Folders[i], plannedItems[i], backupDir, plan.IsFat32, updating, tracker, ct);
+                plannedItems[i].Completed = true;
                 ManifestSerializer.Save(manifest, backupDir);
             }
 
@@ -284,12 +326,15 @@ public sealed class BackupEngine(
         var log = OperationLog.WriteBackupLog(backupDir, manifest, cancelled, DateTimeOffset.Now, wingetResult,
             programListCount, programListError);
         return new BackupResult { BackupDirectory = backupDir, Manifest = manifest, Cancelled = cancelled, Winget = wingetResult,
-            ProgramListCount = programListCount, ProgramListError = programListError, LogPath = log,
+            ProgramListCount = programListCount, ProgramListError = programListError, LogPath = log, Updated = updating,
         };
     }
 
+    private static string NextId(BackupManifest manifest) =>
+        (manifest.Items.Select(i => int.TryParse(i.Id, out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1).ToString("000");
+
     private static async Task CopyFolderAsync(PlannedFolder folder, BackupItem item, string backupDir, bool fat32,
-        ProgressTracker tracker, CancellationToken ct)
+        bool updating, ProgressTracker tracker, CancellationToken ct)
     {
         tracker.SetItem(item.DisplayName);
         var targetRoot = Path.Combine(backupDir, item.StoredPath);
@@ -312,6 +357,16 @@ public sealed class BackupEngine(
             try
             {
                 var destination = Path.Combine(targetRoot, file.RelativePath);
+                if (updating && File.Exists(destination) && RestoreEngine.IsIdentical(file.FullPath, destination))
+                {
+                    // Same size and date as in the backup: nothing to copy.
+                    item.FileCount++;
+                    item.TotalBytes += file.Length;
+                    item.UnchangedCount++;
+                    tracker.FileDone(file.Length);
+                    continue;
+                }
+
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 await FileCopier.CopyAsync(file.FullPath, destination, tracker.AddBytes, ct);
                 item.FileCount++;
@@ -323,6 +378,13 @@ public sealed class BackupEngine(
                 item.Skipped.Add(new(file.RelativePath, ex.Message));
                 tracker.FileDone();
             }
+        }
+
+        if (updating)
+        {
+            // Files kept in the backup although they are gone from the computer (nothing is deleted).
+            var current = folder.Scan.Files.Select(f => f.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            item.StaleCount = FileScanner.Scan(targetRoot, ct).Files.Count(f => !current.Contains(f.RelativePath));
         }
     }
 

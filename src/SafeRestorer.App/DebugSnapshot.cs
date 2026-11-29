@@ -97,6 +97,15 @@ internal static class DebugSnapshot
         await Save(window, outDir, "4b-use-last");
         var useLast = string.Join(";", vm.Backup.Folders.Select(f => $"{System.IO.Path.GetFileName(f.Path)} unticked={f.ExcludedCount}"));
 
+        // Second run: update the backup in place (nothing changed, so every file is already up to date).
+        var canUpdate = vm.Backup.CanUpdate;
+        vm.Backup.UpdateExisting = true;
+        await Save(window, outDir, "4c-update-option");
+        vm.Backup.StartCommand.Execute(null);
+        await WaitUntil(() => vm.Backup.IsDone, 60);
+        await Save(window, outDir, "4d-update-done");
+        var updateCheck = $"canUpdate={canUpdate} lines={string.Join(" | ", vm.Backup.ResultLines.Where(l => l.StartsWith("Updated")))}";
+
         vm.IsRestorePage = true;
         await WaitUntil(() => !vm.Restore.IsSearching);
         vm.Restore.OpenLocation(destination);
@@ -115,7 +124,7 @@ internal static class DebugSnapshot
         await Save(window, outDir, "6-restore-done");
 
         File.WriteAllText(Path.Combine(outDir, "result.txt"),
-            $"largest: {largestCheck}\njunk: {junkCheck}\nthumbs: {thumbCheck}\ntree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
+            $"update: {updateCheck}\nlargest: {largestCheck}\njunk: {junkCheck}\nthumbs: {thumbCheck}\ntree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
         Application.Current.Shutdown();
     }
 

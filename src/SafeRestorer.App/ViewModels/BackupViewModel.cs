@@ -153,7 +153,7 @@ public sealed class BackupViewModel : ObservableObject
         StartCommand = new AsyncCommand(StartAsync, () => CanStart);
         CancelCommand = new RelayCommand(Cancel);
         OpenBackupCommand = new RelayCommand(() => { if (_result is not null) Dialogs.OpenInExplorer(_result.BackupDirectory); });
-        NewBackupCommand = new RelayCommand(() => { State = PageState.Edit; RefreshDrives(); });
+        NewBackupCommand = new RelayCommand(() => { State = PageState.Edit; RefreshDrives(); FindUpdateCandidate(); });
         RefreshDrives();
         _ = Task.Run(WingetService.IsAvailable).ContinueWith(t =>
         {
@@ -184,7 +184,61 @@ public sealed class BackupViewModel : ObservableObject
     public ICommand OpenBackupCommand { get; }
     public ICommand NewBackupCommand { get; }
 
-    public DriveRowVm? SelectedDrive { get => _selectedDrive; set { if (Set(ref _selectedDrive, value)) Revalidate(); } }
+    public DriveRowVm? SelectedDrive
+    {
+        get => _selectedDrive;
+        set
+        {
+            if (!Set(ref _selectedDrive, value)) return;
+            FindUpdateCandidate();
+            Revalidate();
+        }
+    }
+
+    // ---- Updating an existing backup in place ----
+    private BackupEntry? _updateCandidate;
+    private bool _updateExisting;
+
+    /// <summary>Newest backup of this computer on the selected drive, if any.</summary>
+    public BackupEntry? UpdateCandidate
+    {
+        get => _updateCandidate;
+        private set
+        {
+            if (!Set(ref _updateCandidate, value)) return;
+            if (value is null) UpdateExisting = false;
+            Raise(nameof(CanUpdate));
+            Raise(nameof(UpdateText));
+        }
+    }
+
+    public bool CanUpdate => UpdateCandidate is not null;
+
+    public bool UpdateExisting
+    {
+        get => _updateExisting;
+        set { if (Set(ref _updateExisting, value)) Revalidate(); }
+    }
+
+    public string UpdateText => UpdateCandidate is { } c
+        ? Loc.Instance.Format("B_UpdateExisting", c.Manifest.Name,
+            (c.Manifest.UpdatedAt ?? c.Manifest.CreatedAt).ToLocalTime().ToString("g", Loc.Instance.Culture))
+        : "";
+
+    private void FindUpdateCandidate()
+    {
+        try
+        {
+            UpdateCandidate = SelectedDrive is { } drive
+                ? BackupLocator.Find(drive.Path).FirstOrDefault(b =>
+                    string.Equals(b.Manifest.ComputerName, Environment.MachineName, StringComparison.OrdinalIgnoreCase))
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            UpdateCandidate = null;
+        }
+    }
     public string Name { get => _name; set => Set(ref _name, value); }
     public bool ExportApps { get => _exportApps; set => Set(ref _exportApps, value); }
     public bool WingetAvailable { get => _wingetAvailable; private set => Set(ref _wingetAvailable, value); }
@@ -452,6 +506,9 @@ public sealed class BackupViewModel : ObservableObject
                 Notices.Add(new Notice(loc.Format("B_Fat32Warn", tooLarge.Count), false));
 
             var needed = files.Sum(f => f.Length) - tooLarge.Sum(f => f.Length);
+            // Updating only adds what changed; the files already in the backup need no new space.
+            if (UpdateExisting && UpdateCandidate is { } candidate)
+                needed = Math.Max(0, needed - candidate.Manifest.TotalBytes);
             if (needed + BackupEngine.SpaceMargin > drive.FreeBytes)
             {
                 Notices.Add(new Notice(loc.Format("B_SpaceWarn", PathUtil.FormatBytes(needed), PathUtil.FormatBytes(drive.FreeBytes)), true));
@@ -482,6 +539,7 @@ public sealed class BackupViewModel : ObservableObject
             ProgramListLabels = ProgramListText.Labels(),
             ExcludedFiles = Folders.SelectMany(f => f.Excluded).ToHashSet(StringComparer.OrdinalIgnoreCase),
             SkipJunk = SkipJunk,
+            UpdateBackupDirectory = UpdateExisting ? UpdateCandidate?.Directory : null,
         };
         var cached = Folders.Where(f => f.Scan is not null)
             .ToDictionary(f => f.Path, f => f.Scan!, StringComparer.OrdinalIgnoreCase);
@@ -583,6 +641,8 @@ public sealed class BackupViewModel : ObservableObject
 
         if (_result.Cancelled) ResultLines.Add(loc["R_BackupCancelledText"]);
         ResultLines.Add(loc.Format("R_BackupSummary", manifest.TotalFiles, PathUtil.FormatBytes(manifest.TotalBytes), _result.BackupDirectory));
+        if (_result.Updated)
+            ResultLines.Add(loc.Format("R_Updated", manifest.TotalFiles - _result.UnchangedFiles, _result.UnchangedFiles));
         if (_result.Winget is { } w)
             ResultLines.Add(w.Success ? loc.Format("R_WingetSaved", w.PackageCount) : loc.Format("R_WingetFailed", w.Message));
         if (_result.ProgramListCount is { } count)
