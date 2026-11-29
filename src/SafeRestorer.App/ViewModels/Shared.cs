@@ -26,6 +26,14 @@ public sealed class ProgressVm : ObservableObject
             PathUtil.FormatBytes((long)_last.BytesPerSecond)) + " · " +
         Loc.Instance.Format("P_Files", Math.Min(_last.ProcessedFiles + 1, Math.Max(_last.TotalFiles, 1)), _last.TotalFiles);
 
+    /// <summary>"about 4 min left" (empty until the speed is known).</summary>
+    public string RemainingText => _last?.Remaining is { } left ? FormatRemaining(left) : "";
+
+    public static string FormatRemaining(TimeSpan left) =>
+        left.TotalSeconds < 60 ? Loc.Instance["P_LeftUnderMinute"]
+        : left.TotalHours < 1 ? Loc.Instance.Format("P_LeftMinutes", Math.Ceiling(left.TotalMinutes))
+        : Loc.Instance.Format("P_LeftHours", (int)left.TotalHours, left.Minutes);
+
     public string Current => _last is null ? "" :
         _last.CurrentItem == "winget" ? Loc.Instance["P_Winget"] :
         _last.CurrentItem == "programs" ? Loc.Instance["P_Programs"] :

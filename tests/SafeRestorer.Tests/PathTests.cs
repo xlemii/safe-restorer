@@ -135,3 +135,17 @@ public class PathUtilTests
     [Fact]
     public void DisplayName_of_drive_root() => Assert.Equal("D:", PathUtil.DisplayName(@"D:\"));
 }
+
+public class ProgressTests
+{
+    [Fact]
+    public void Remaining_time_from_speed()
+    {
+        var p = new CopyProgress(CopiedBytes: 100, TotalBytes: 1100, ProcessedFiles: 1, TotalFiles: 10, "", "", BytesPerSecond: 10);
+        Assert.Equal(TimeSpan.FromSeconds(100), p.Remaining);
+    }
+
+    [Fact]
+    public void Remaining_unknown_before_any_progress() =>
+        Assert.Null(new CopyProgress(0, 100, 0, 1, "", "", 0).Remaining);
+}
