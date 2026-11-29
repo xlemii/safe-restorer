@@ -6,7 +6,8 @@
              xmlns:vm="clr-namespace:SafeRestorer.App.ViewModels">
     <Grid>
         <!-- ============ EDIT ============ -->
-        <Grid Visibility="{Binding IsEdit, Converter={StaticResource BoolToVis}}">
+        <Grid Visibility="{Binding IsEdit, Converter={StaticResource BoolToVis}}" AllowDrop="True"
+              DragEnter="OnDragEnter" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
@@ -297,6 +298,15 @@
                     </ItemsControl>
                 </StackPanel>
             </ScrollViewer>
+
+            <!-- Shown while folders are dragged over the window -->
+            <Border x:Name="DropOverlay" Grid.RowSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Margin="24"
+                    CornerRadius="16" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource AccentSoftBrush}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="40" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="{l:T B_DropHere}" FontSize="18" FontWeight="SemiBold" Margin="0,12,0,0" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
 
             <!-- Action bar -->
             <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="40,14">
