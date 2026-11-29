@@ -383,6 +383,7 @@ public sealed class RestoreViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         Progress.Reset(Loc.Instance["P_Restore"]);
         State = PageState.Running;
+        using var keepAwake = SleepBlocker.Begin(); // no sleep while copying
         var progress = new Progress<CopyProgress>(Progress.Update);
         var token = _cts.Token;
 

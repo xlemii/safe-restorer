@@ -552,6 +552,7 @@ public sealed class BackupViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         Progress.Reset(Loc.Instance["P_Backup"]);
         State = PageState.Running;
+        using var keepAwake = SleepBlocker.Begin(); // no sleep while copying
 
         var engine = new BackupEngine(_knownFolders, new WingetService(), new RegistryInstalledProgramsSource());
         var progress = new Progress<CopyProgress>(Progress.Update);
