@@ -54,6 +54,13 @@
                             </StackPanel>
                         </Grid>
                     </Button>
+                    <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Command="{Binding CheckUpdatesCommand}" ToolTip="{l:T Shell_UpdatesTip}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE895;" FontSize="14" Foreground="{DynamicResource MutedBrush}" />
+                            <TextBlock Text="{l:T Shell_Updates}" Margin="8,0,0,0" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                        </StackPanel>
+                    </Button>
                     <TextBlock Text="{Binding VersionText}" Style="{StaticResource Muted}" FontSize="11" Margin="8,4,0,0" />
                 </StackPanel>
 

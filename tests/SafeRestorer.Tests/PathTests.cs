@@ -189,3 +189,34 @@ public class SpaceCheckTests
     public void Unknown_free_space_is_not_reported() =>
         Assert.Empty(SpaceCheck.FindShortages([(@"\server\share\x", 10 * MB)], _ => null));
 }
+
+public class UpdateCheckerTests
+{
+    private const string Json = """{ "tag_name": "v1.6.0", "html_url": "https://github.com/xlemii/safe-restorer/releases/tag/v1.6.0", "name": "x" }""";
+
+    [Fact]
+    public void Parses_the_latest_release()
+    {
+        var release = UpdateChecker.Parse(Json);
+        Assert.NotNull(release);
+        Assert.Equal(new Version(1, 6, 0), release!.Version);
+        Assert.EndsWith("/v1.6.0", release.Url);
+    }
+
+    [Theory]
+    [InlineData("1.5.0", true)]
+    [InlineData("1.6.0", false)]
+    [InlineData("1.6", false)]
+    [InlineData("2.0.0", false)]
+    public void Compares_versions(string current, bool newer) =>
+        Assert.Equal(newer, UpdateChecker.IsNewer(UpdateChecker.Parse(Json)!, current));
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("not json")]
+    [InlineData("""{ "tag_name": "latest", "html_url": "x" }""")]
+    public void Bad_responses_give_null(string json) => Assert.Null(UpdateChecker.Parse(json));
+
+    [Fact]
+    public void Version_suffix_is_ignored() => Assert.Equal(new Version(2, 0, 0), UpdateChecker.ParseVersion("v2.0.0-beta1"));
+}

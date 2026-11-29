@@ -15,6 +15,7 @@ public sealed class MainViewModel : ObservableObject
         _settings = settings;
         Backup = new BackupViewModel(settings);
         OpenRepositoryCommand = new RelayCommand(() => Dialogs.OpenUrl(AppInfo.RepositoryUrl));
+        CheckUpdatesCommand = new AsyncCommand(CheckUpdatesAsync);
 
         // Started from a drive that already holds backups? Then the user most likely wants to restore.
         if (StartedNextToBackups()) IsRestorePage = true;
@@ -23,6 +24,32 @@ public sealed class MainViewModel : ObservableObject
     public BackupViewModel Backup { get; }
     public RestoreViewModel Restore { get; } = new();
     public ICommand OpenRepositoryCommand { get; }
+    public ICommand CheckUpdatesCommand { get; }
+
+    /// <summary>Asks GitHub for the newest release, only when the user clicks the button.</summary>
+    private static async Task CheckUpdatesAsync()
+    {
+        LatestRelease? latest;
+        try
+        {
+            latest = await UpdateChecker.GetLatestAsync(AppInfo.Version);
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException)
+        {
+            Dialogs.Info(Loc.Instance.Format("U_Failed", ex.Message));
+            return;
+        }
+
+        if (latest is null)
+            Dialogs.Info(Loc.Instance.Format("U_Failed", "unexpected answer"));
+        else if (UpdateChecker.IsNewer(latest, AppInfo.Version))
+        {
+            if (Dialogs.Confirm(Loc.Instance.Format("U_Available", latest.Tag, AppInfo.Version)))
+                Dialogs.OpenUrl(latest.Url);
+        }
+        else
+            Dialogs.Info(Loc.Instance.Format("U_Latest", AppInfo.Version));
+    }
     public string VersionText => "v" + AppInfo.Version;
 
     public object CurrentPage => IsRestorePage ? Restore : Backup;
