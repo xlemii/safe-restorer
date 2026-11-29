@@ -121,6 +121,11 @@ internal static class DebugSnapshot
         note.IsIncluded = false;
         await Save(window, outDir, "5b-restore-preview");
 
+        // Restore everything into one new folder (next to the screenshots), so files really get copied.
+        var oneFolder = Path.Combine(outDir, "restored-all");
+        vm.Restore.RestoreAllInto(oneFolder);
+        await Save(window, outDir, "5c-all-into-one");
+
         vm.Restore.StartCommand.Execute(null);
         await WaitUntil(() => vm.Restore.IsDone, 60);
         await Save(window, outDir, "6-restore-done");

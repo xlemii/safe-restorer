@@ -111,6 +111,13 @@ public sealed class RestoreRowVm : ObservableObject
         IsSelected = true;
         _changed?.Invoke();
     }
+
+    /// <summary>Sets the target directly (used by "Restore all into one folder").</summary>
+    internal void SetTarget(string path)
+    {
+        TargetPath = path;
+        Status = TargetStatus.Manual;
+    }
 }
 
 public sealed class ProgramRowVm(string id) : ObservableObject
@@ -144,6 +151,11 @@ public sealed class RestoreViewModel : ObservableObject
         SelectNoProgramsCommand = new RelayCommand(() => { foreach (var p in Programs) p.IsSelected = false; });
         InstallProgramsCommand = new RelayCommand(InstallPrograms, () => Programs.Any(p => p.IsSelected));
         OpenProgramListCommand = new RelayCommand(OpenProgramList, () => ProgramListPath is not null);
+        AllIntoOneFolderCommand = new RelayCommand(() =>
+        {
+            var picked = Dialogs.PickFolders(Loc.Instance["Dlg_OneFolder"], multiple: false).FirstOrDefault();
+            if (picked is not null) RestoreAllInto(picked);
+        }, () => Items.Any(i => i.IsSelected));
         OpenBookmarksCommand = new RelayCommand(() =>
         {
             if (SelectedBackup is { } b) Dialogs.OpenInExplorer(Path.Combine(b.Entry.Directory, BrowserBookmarks.FolderName));
@@ -167,6 +179,25 @@ public sealed class RestoreViewModel : ObservableObject
     public ICommand InstallProgramsCommand { get; }
     public ICommand OpenProgramListCommand { get; }
     public ICommand OpenBookmarksCommand { get; }
+    public ICommand AllIntoOneFolderCommand { get; }
+
+    /// <summary>
+    /// Points every ticked folder to a subfolder of <paramref name="folder"/> (e.g. D:\From backup\Photos),
+    /// handy on another computer or to check a backup without touching the original places.
+    /// </summary>
+    public void RestoreAllInto(string folder)
+    {
+        var root = PathUtil.Normalize(folder);
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in Items.Where(i => i.IsSelected))
+        {
+            var name = PathUtil.SafeName(row.Name);
+            var candidate = name;
+            for (var n = 2; !used.Add(candidate); n++) candidate = $"{name} ({n})";
+            row.SetTarget(Path.Combine(root, candidate));
+        }
+        OnRowsChanged();
+    }
 
     public bool IsSearching { get => _isSearching; private set { Set(ref _isSearching, value); Raise(nameof(ShowNoBackups)); } }
     public bool ShowNoBackups => _searched && !IsSearching && Backups.Count == 0;

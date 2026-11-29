@@ -98,12 +98,21 @@
                     <!-- Step 2: targets -->
                     <Border Style="{StaticResource Card}" Visibility="{Binding HasBackup, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                                <Border Style="{StaticResource StepNumber}">
-                                    <TextBlock Text="2" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                                <TextBlock Text="{l:T RS_Step2}" Style="{StaticResource CardTitle}" />
-                            </StackPanel>
+                            <DockPanel Margin="0,0,0,16">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="12,8" Command="{Binding AllIntoOneFolderCommand}"
+                                        ToolTip="{l:T RS_AllIntoOneTip}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Icon}" Text="&#xE8F4;" FontSize="12" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        <TextBlock Text="{l:T RS_AllIntoOne}" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Style="{StaticResource StepNumber}">
+                                        <TextBlock Text="2" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{l:T RS_Step2}" Style="{StaticResource CardTitle}" />
+                                </StackPanel>
+                            </DockPanel>
 
                             <ItemsControl ItemsSource="{Binding Items}">
                                 <ItemsControl.ItemTemplate>

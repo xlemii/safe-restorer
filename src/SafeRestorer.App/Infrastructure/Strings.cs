@@ -180,6 +180,8 @@ internal static class Strings
         ("RS_Status_Manual", "Chosen"),
         ("RS_NoTarget", "No matching location found. Click “Change…”."),
         ("RS_Change", "Change…"),
+        ("RS_AllIntoOne", "All into one folder…"),
+        ("RS_AllIntoOneTip", "Put every ticked folder into one folder you choose, e.g. on another computer or to check the backup safely."),
         ("RS_ExcludedInfo", "Unticked files will not be restored."),
         ("RS_SpaceWarn", "Not enough space on {0}: up to {1} needed, {2} free."),
         ("RS_SpaceConfirm", "Files that already exist and are identical are skipped, so it may still fit. Start the restore anyway?"),
@@ -232,6 +234,7 @@ internal static class Strings
         ("Dlg_AddFolders", "Choose folders to back up"),
         ("Dlg_BackupDestination", "Choose where to save the backup"),
         ("Dlg_BackupSource", "Choose the drive or folder with the backup"),
+        ("Dlg_OneFolder", "Choose one folder for everything"),
         ("Dlg_Target", "Where should “{0}” go?"),
         ("Err_Generic", "Something went wrong:\n\n{0}"),
     ];
