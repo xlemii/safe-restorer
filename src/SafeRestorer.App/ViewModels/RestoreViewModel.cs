@@ -405,6 +405,7 @@ public sealed class RestoreViewModel : ObservableObject
         Progress.Reset(Loc.Instance["P_Restore"]);
         State = PageState.Running;
         using var keepAwake = SleepBlocker.Begin(); // no sleep while copying
+        using var taskbar = TaskbarProgress.Begin();
         var progress = new Progress<CopyProgress>(Progress.Update);
         var token = _cts.Token;
 

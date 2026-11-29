@@ -42,6 +42,7 @@ public sealed class ProgressVm : ObservableObject
     public void Update(CopyProgress progress)
     {
         _last = progress;
+        TaskbarProgress.Set(progress.Fraction);
         RaiseAll();
     }
 
