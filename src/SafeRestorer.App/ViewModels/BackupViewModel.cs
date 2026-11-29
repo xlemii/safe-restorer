@@ -135,6 +135,7 @@ public sealed class BackupViewModel : ObservableObject
     private bool _copySelf = true;
     private bool _exportProgramList = true;
     private bool _skipJunk = true;
+    private bool _verify;
     private PageState _state = PageState.Edit;
     private CancellationTokenSource? _cts;
     private BackupResult? _result;
@@ -244,6 +245,9 @@ public sealed class BackupViewModel : ObservableObject
     public bool WingetAvailable { get => _wingetAvailable; private set => Set(ref _wingetAvailable, value); }
     public bool CopySelf { get => _copySelf; set => Set(ref _copySelf, value); }
     public bool ExportProgramList { get => _exportProgramList; set => Set(ref _exportProgramList, value); }
+
+    /// <summary>Read every copied file back and compare SHA-256 checksums.</summary>
+    public bool Verify { get => _verify; set => Set(ref _verify, value); }
 
     /// <summary>Leave out node_modules, Thumbs.db, temp files and similar junk.</summary>
     public bool SkipJunk
@@ -540,6 +544,7 @@ public sealed class BackupViewModel : ObservableObject
             ExcludedFiles = Folders.SelectMany(f => f.Excluded).ToHashSet(StringComparer.OrdinalIgnoreCase),
             SkipJunk = SkipJunk,
             UpdateBackupDirectory = UpdateExisting ? UpdateCandidate?.Directory : null,
+            Verify = Verify,
         };
         var cached = Folders.Where(f => f.Scan is not null)
             .ToDictionary(f => f.Path, f => f.Scan!, StringComparer.OrdinalIgnoreCase);
@@ -651,6 +656,7 @@ public sealed class BackupViewModel : ObservableObject
             ResultLines.Add(loc.Format("R_ProgramListFailed", error));
         if (_selfCopy is { } copy)
             ResultLines.Add(copy.Done ? loc["R_SelfCopied"] : loc.Format("R_SelfCopyFailed", copy.Error));
+        if (Verify && !_result.Cancelled) ResultLines.Add(loc["R_Verified"]);
         if (_result.LogPath is not null) ResultLines.Add(loc.Format("R_LogSaved", OperationLog.BackupLogName));
         if (!_result.Cancelled) ResultLines.Add(loc["R_Next"]);
 

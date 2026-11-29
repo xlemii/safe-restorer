@@ -126,6 +126,7 @@ public sealed class RestoreViewModel : ObservableObject
     private bool _isSearching;
     private bool _searched;
     private ConflictPolicy _policy = ConflictPolicy.KeepBoth;
+    private bool _verify;
     private PageState _state = PageState.Edit;
     private CancellationTokenSource? _cts;
     private RestoreResult? _result;
@@ -187,6 +188,9 @@ public sealed class RestoreViewModel : ObservableObject
             Raise(nameof(HasBackup));
         }
     }
+
+    /// <summary>Read every restored file back and compare SHA-256 checksums.</summary>
+    public bool Verify { get => _verify; set => Set(ref _verify, value); }
 
     public bool IsKeepBoth { get => _policy == ConflictPolicy.KeepBoth; set { if (value) SetPolicy(ConflictPolicy.KeepBoth); } }
     public bool IsOverwrite { get => _policy == ConflictPolicy.Overwrite; set { if (value) SetPolicy(ConflictPolicy.Overwrite); } }
@@ -373,6 +377,7 @@ public sealed class RestoreViewModel : ObservableObject
             .Select(i => new RestoreJob(i.Item, i.TargetPath!, i.ExcludedRelativePaths))
             .ToList();
         var policy = _policy;
+        var verify = Verify;
         var suffix = Loc.Instance["RS_ConflictSuffix"];
 
         _cts = new CancellationTokenSource();
@@ -383,7 +388,7 @@ public sealed class RestoreViewModel : ObservableObject
 
         try
         {
-            _result = await Task.Run(() => new RestoreEngine().RunAsync(backupDir, jobs, policy, suffix, progress, token));
+            _result = await Task.Run(() => new RestoreEngine().RunAsync(backupDir, jobs, policy, suffix, progress, token, verify));
         }
         catch (OperationCanceledException)
         {

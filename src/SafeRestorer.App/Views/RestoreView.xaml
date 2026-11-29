@@ -209,6 +209,12 @@
                             <RadioButton GroupName="policy" Style="{StaticResource OptionRadio}" IsChecked="{Binding IsSkipExisting}" Margin="0">
                                 <TextBlock Text="{l:T RS_PolicySkip}" TextWrapping="Wrap" />
                             </RadioButton>
+                            <CheckBox IsChecked="{Binding Verify}" Margin="0,18,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="{l:T B_Verify}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{l:T B_VerifyHelp}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </CheckBox>
                         </StackPanel>
                     </Border>
 

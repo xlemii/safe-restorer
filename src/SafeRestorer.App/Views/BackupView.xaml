@@ -258,6 +258,12 @@
                                     <TextBlock Text="{l:T B_UpdateHelp}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
                                 </StackPanel>
                             </CheckBox>
+                            <CheckBox IsChecked="{Binding Verify}" Margin="0,16,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="{l:T B_Verify}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{l:T B_VerifyHelp}" Style="{StaticResource Muted}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </CheckBox>
                             <CheckBox IsChecked="{Binding SkipJunk}" Margin="0,16,0,0">
                                 <StackPanel>
                                     <TextBlock Text="{l:T B_SkipJunk}" FontWeight="SemiBold" />

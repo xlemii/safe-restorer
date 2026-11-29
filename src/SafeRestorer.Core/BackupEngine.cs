@@ -27,6 +27,9 @@ public sealed class BackupOptions
     /// files are copied. Nothing is deleted from the backup.
     /// </summary>
     public string? UpdateBackupDirectory { get; init; }
+
+    /// <summary>Read every copied file back and compare its SHA-256 with the original.</summary>
+    public bool Verify { get; init; }
 }
 
 public sealed record PlannedFolder(string Path, ScanResult Scan, KnownFolderId? KnownFolder, string RelativePath);
@@ -309,7 +312,8 @@ public sealed class BackupEngine(
 
             for (var i = 0; i < plan.Folders.Count; i++)
             {
-                await CopyFolderAsync(plan.Folders[i], plannedItems[i], backupDir, plan.IsFat32, updating, tracker, ct);
+                await CopyFolderAsync(plan.Folders[i], plannedItems[i], backupDir, plan.IsFat32, updating, plan.Options.Verify,
+                    tracker, ct);
                 plannedItems[i].Completed = true;
                 ManifestSerializer.Save(manifest, backupDir);
             }
@@ -334,7 +338,7 @@ public sealed class BackupEngine(
         (manifest.Items.Select(i => int.TryParse(i.Id, out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1).ToString("000");
 
     private static async Task CopyFolderAsync(PlannedFolder folder, BackupItem item, string backupDir, bool fat32,
-        bool updating, ProgressTracker tracker, CancellationToken ct)
+        bool updating, bool verify, ProgressTracker tracker, CancellationToken ct)
     {
         tracker.SetItem(item.DisplayName);
         var targetRoot = Path.Combine(backupDir, item.StoredPath);
@@ -368,7 +372,7 @@ public sealed class BackupEngine(
                 }
 
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                await FileCopier.CopyAsync(file.FullPath, destination, tracker.AddBytes, ct);
+                await FileCopier.CopyAsync(file.FullPath, destination, tracker.AddBytes, ct, verify);
                 item.FileCount++;
                 item.TotalBytes += file.Length;
                 tracker.FileDone();

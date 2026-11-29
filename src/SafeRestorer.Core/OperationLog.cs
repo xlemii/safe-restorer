@@ -14,6 +14,7 @@ public static class OperationLog
     {
         FileScanner.ReasonLink => "link or junction (skipped on purpose)",
         BackupEngine.ReasonFat32 => "larger than 4 GB, does not fit on FAT32",
+        FileCopier.ReasonChecksum => "checksum mismatch after copying (the copy was removed, try again)",
         _ when reason.StartsWith(FileScanner.ReasonAccess, StringComparison.Ordinal) => "access denied",
         _ => reason,
     };

@@ -37,7 +37,7 @@ public sealed class RestoreEngine
 
     public async Task<RestoreResult> RunAsync(string backupDirectory, IReadOnlyList<RestoreJob> jobs,
         ConflictPolicy policy, string conflictSuffix, IProgress<CopyProgress>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default, bool verify = false)
     {
         var result = new RestoreResult();
         var startedAt = DateTimeOffset.Now;
@@ -82,7 +82,7 @@ public sealed class RestoreEngine
                     ct.ThrowIfCancellationRequested();
                     tracker.StartFile(file.RelativePath);
                     await RestoreFileAsync(file, Path.Combine(job.TargetPath, file.RelativePath), policy,
-                        conflictSuffix, result, tracker, ct);
+                        conflictSuffix, result, tracker, verify, ct);
                 }
             }
         }
@@ -97,7 +97,7 @@ public sealed class RestoreEngine
     }
 
     private static async Task RestoreFileAsync(ScannedFile file, string destination, ConflictPolicy policy,
-        string suffix, RestoreResult result, ProgressTracker tracker, CancellationToken ct)
+        string suffix, RestoreResult result, ProgressTracker tracker, bool verify, CancellationToken ct)
     {
         try
         {
@@ -126,7 +126,7 @@ public sealed class RestoreEngine
             }
 
             var existed = File.Exists(target);
-            await FileCopier.CopyAsync(file.FullPath, target, tracker.AddBytes, ct);
+            await FileCopier.CopyAsync(file.FullPath, target, tracker.AddBytes, ct, verify);
             if (!PathUtil.IsSame(target, destination)) result.Renamed++;
             else if (existed) result.Overwritten++;
             else result.Copied++;

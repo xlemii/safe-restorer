@@ -281,3 +281,29 @@ public class UpdateTests
         Assert.True(update.Manifest.Completed);
     }
 }
+
+public class VerifyTests
+{
+    [Fact]
+    public async Task Verified_backup_and_restore_copy_identical_bytes()
+    {
+        using var tmp = new TempDir();
+        var src = tmp.Sub("src");
+        var data = new byte[3_000_000];
+        new Random(42).NextBytes(data);
+        File.WriteAllBytes(Path.Combine(src, "big.bin"), data);
+
+        var engine = new BackupEngine(new FakeKnownFolders([]));
+        var backup = await engine.RunAsync(await engine.PlanAsync(new BackupOptions
+        {
+            Folders = [src], DestinationRoot = tmp.Sub("usb"), Verify = true,
+        }));
+        Assert.Empty(backup.Manifest.Items[0].Skipped);
+
+        var target = tmp.Sub("target");
+        var restore = await new RestoreEngine().RunAsync(backup.BackupDirectory,
+            [new RestoreJob(backup.Manifest.Items[0], target)], ConflictPolicy.KeepBoth, "restored", verify: true);
+        Assert.Empty(restore.Errors);
+        Assert.Equal(data, File.ReadAllBytes(Path.Combine(target, "big.bin")));
+    }
+}

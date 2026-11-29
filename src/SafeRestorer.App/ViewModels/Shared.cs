@@ -62,6 +62,7 @@ public static class Reasons
     {
         FileScanner.ReasonLink => Loc.Instance["Skip_link"],
         BackupEngine.ReasonFat32 => Loc.Instance["Skip_fat32"],
+        "checksum" => Loc.Instance["Skip_checksum"],
         _ when reason.StartsWith(FileScanner.ReasonAccess, StringComparison.Ordinal) => Loc.Instance["Skip_access"],
         _ => reason,
     };

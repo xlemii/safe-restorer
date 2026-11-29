@@ -86,6 +86,7 @@ internal static class DebugSnapshot
         await Save(window, outDir, "2-backup-light");
         vm.IsThemeDark = true;
 
+        vm.Backup.Verify = true;
         vm.Backup.StartCommand.Execute(null);
         await WaitUntil(() => vm.Backup.IsDone, 60);
         await Save(window, outDir, "4-backup-done");
