@@ -130,7 +130,8 @@
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
                                                 </Grid.RowDefinitions>
-                                                <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,9,12,0" />
+                                                <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,9,12,0"
+                                                          AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding TargetText}" />
                                                 <Border Grid.Column="1" Width="38" Height="38" CornerRadius="9" Background="{DynamicResource AccentSoftBrush}" VerticalAlignment="Top">
                                                     <TextBlock Style="{StaticResource Icon}" Text="{Binding Glyph}" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
                                                 </Border>

@@ -15,7 +15,8 @@
             <Grid Margin="0,28,0,10">
                 <TextBlock Text="{Binding Progress.PercentText}" FontFamily="{StaticResource DisplayFont}" FontSize="40" FontWeight="SemiBold" />
             </Grid>
-            <ProgressBar Value="{Binding Progress.Percent, Mode=OneWay}" Maximum="100" Height="12" />
+            <ProgressBar Value="{Binding Progress.Percent, Mode=OneWay}" Maximum="100" Height="12"
+                         AutomationProperties.Name="{Binding Progress.Title}" AutomationProperties.HelpText="{Binding Progress.Stats}" />
             <TextBlock Text="{Binding Progress.Stats}" Style="{StaticResource Muted}" Margin="0,12,0,0" />
             <TextBlock Text="{Binding Progress.RemainingText}" FontWeight="SemiBold" Margin="0,4,0,0"
                        Visibility="{Binding Progress.RemainingText, Converter={StaticResource NotEmptyToVis}}" />

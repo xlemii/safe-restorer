@@ -37,8 +37,10 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <ToggleButton Style="{StaticResource TreeChevron}" IsChecked="{Binding IsExpanded}" Margin="0,0,4,0" />
-                            <CheckBox Grid.Column="1" IsChecked="{Binding IsIncluded}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <ToggleButton Style="{StaticResource TreeChevron}" IsChecked="{Binding IsExpanded}" Margin="0,0,4,0"
+                                          AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{l:T A_ExpandFolder}" />
+                            <CheckBox Grid.Column="1" IsChecked="{Binding IsIncluded}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                      AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding SummaryText}" />
                             <TextBlock x:Name="FolderIcon" Grid.Column="2" Style="{StaticResource Icon}" Text="&#xE8B7;" FontSize="14" Foreground="{DynamicResource WarningBrush}" Margin="0,0,8,0" />
                             <TextBlock x:Name="FolderName" Grid.Column="3" Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="4" Text="{Binding SummaryText}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" Margin="12,0,0,0" VerticalAlignment="Center" />
@@ -85,7 +87,8 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding IsIncluded}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <CheckBox Grid.Column="1" IsChecked="{Binding IsIncluded}" VerticalAlignment="Center" Margin="0,0,10,0"
+                                      AutomationProperties.Name="{Binding DisplayName}" AutomationProperties.HelpText="{Binding PreviewInfo}" />
                             <Grid x:Name="FileInfo" Grid.Column="2">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="66" />

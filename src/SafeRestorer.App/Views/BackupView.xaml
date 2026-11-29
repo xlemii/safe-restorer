@@ -106,7 +106,7 @@
                                                               IsChecked="{Binding Preview.ShowFiles}" IsEnabled="{Binding CanShowFiles}"
                                                               Content="{l:T B_ShowFiles}" ToolTip="{l:T B_ShowFilesTip}" />
                                                 <Button Grid.Column="4" Style="{StaticResource GhostButton}" Margin="4,0,0,0" VerticalAlignment="Center"
-                                                        ToolTip="{l:T B_Remove}"
+                                                        ToolTip="{l:T B_Remove}" AutomationProperties.Name="{l:T B_Remove}"
                                                         Command="{Binding DataContext.RemoveFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}">
                                                     <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="14" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
@@ -150,7 +150,7 @@
                                     <StackPanel Visibility="{Binding ProgramsLoaded, Converter={StaticResource BoolToVis}}">
                                         <DockPanel Margin="0,0,0,8">
                                             <TextBlock Text="{l:T B_ProgramSearch}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                            <TextBox Text="{Binding ProgramFilter, UpdateSourceTrigger=PropertyChanged}" Width="280" HorizontalAlignment="Left" Padding="8,5" FontSize="13" />
+                                            <TextBox AutomationProperties.Name="{l:T A_SearchPrograms}" Text="{Binding ProgramFilter, UpdateSourceTrigger=PropertyChanged}" Width="280" HorizontalAlignment="Left" Padding="8,5" FontSize="13" />
                                             <TextBlock Text="{Binding ProgramPreviewText}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0" />
                                         </DockPanel>
                                         <TextBlock Text="{l:T B_ProgramNoMatch}" Style="{StaticResource Muted}" Margin="4,0,0,8"
@@ -260,7 +260,7 @@
                                 <TextBlock Text="{l:T B_Step3}" Style="{StaticResource CardTitle}" />
                             </StackPanel>
                             <TextBlock Text="{l:T B_NameLabel}" Style="{StaticResource Muted}" Margin="0,16,0,6" />
-                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxWidth="420" HorizontalAlignment="Left" Width="420" MaxLength="60" />
+                            <TextBox AutomationProperties.Name="{l:T B_NameLabel}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxWidth="420" HorizontalAlignment="Left" Width="420" MaxLength="60" />
                             <CheckBox IsChecked="{Binding UpdateExisting}" Margin="0,16,0,0"
                                       Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>

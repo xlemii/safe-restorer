@@ -63,6 +63,7 @@ internal static class DebugSnapshot
         await Task.Delay(500);
         var thumbCheck = $"png={png?.HasThumbnail} info={png?.PreviewInfo} brokenJpgThumb={images.Where(i => i.Name.EndsWith(".jpg")).Any(i => i.HasThumbnail)}";
         await Save(window, outDir, "1d2-thumbnails");
+        var a11y = UnnamedControls(window).Select(u => "backup: " + u).ToList();
 
         row.ShowLargest = true;
         await Save(window, outDir, "1d3-largest");
@@ -120,6 +121,7 @@ internal static class DebugSnapshot
         var note = restorePreview.Nodes.OfType<FileRowVm>().First(f => f.Name == "notatka");
         note.IsIncluded = false;
         await Save(window, outDir, "5b-restore-preview");
+        a11y.AddRange(UnnamedControls(window).Select(u => "restore: " + u));
 
         // Restore everything into one new folder (next to the screenshots), so files really get copied.
         var oneFolder = Path.Combine(outDir, "restored-all");
@@ -130,6 +132,7 @@ internal static class DebugSnapshot
         await WaitUntil(() => vm.Restore.IsDone, 60);
         await Save(window, outDir, "6-restore-done");
 
+        File.WriteAllLines(Path.Combine(outDir, "a11y.txt"), a11y.Distinct());
         File.WriteAllText(Path.Combine(outDir, "result.txt"),
             $"update: {updateCheck}\nlargest: {largestCheck}\njunk: {junkCheck}\nthumbs: {thumbCheck}\ntree: {treeCheck}\nuseLast: {useLast}\nbackup: {vm.Backup.ResultTitle}\n{string.Join("\n", vm.Backup.ResultLines)}\nrestore: {vm.Restore.ResultTitle}\n{vm.Restore.ResultStats}\nerrors: {vm.Restore.ErrorLines.Count}\n");
         Application.Current.Shutdown();
@@ -200,6 +203,24 @@ internal static class DebugSnapshot
         while (!condition() && DateTime.UtcNow < until)
             await Task.Delay(100);
         await Task.Delay(300);
+    }
+
+    /// <summary>Visible controls that a screen reader would announce without a name.</summary>
+    private static IEnumerable<string> UnnamedControls(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.ListBoxItem
+                    or System.Windows.Controls.TextBox && child is UIElement { IsVisible: true } element)
+            {
+                var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(element);
+                var name = peer?.GetName();
+                if (string.IsNullOrWhiteSpace(name))
+                    yield return $"{child.GetType().Name} (context: {(element as FrameworkElement)?.DataContext?.GetType().Name})";
+            }
+            foreach (var nested in UnnamedControls(child)) yield return nested;
+        }
     }
 
     private static async Task Save(Window window, string dir, string name)

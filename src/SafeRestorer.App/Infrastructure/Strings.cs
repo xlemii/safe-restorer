@@ -16,6 +16,8 @@ internal static class Strings
         ("Theme_Light", "Light"),
         ("Theme_Dark", "Dark"),
         ("Shell_Updates", "Check for updates"),
+        ("A_ExpandFolder", "Expand or collapse this folder"),
+        ("A_SearchPrograms", "Search programs"),
         ("Shell_UpdatesTip", "Asks GitHub whether a newer version exists. Nothing about you or your files is sent."),
         ("U_Available", "Safe Restorer {0} is available (you have {1}). Open the download page?"),
         ("U_Latest", "You have the latest version ({0})."),
